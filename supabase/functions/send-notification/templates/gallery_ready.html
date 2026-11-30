@@ -1,0 +1,35 @@
+<div class="greeting">Halo <strong>{{cosplayerName}}</strong>,</div>
+<p class="message">Kabar baik! Galeri hasil foto untuk booking <strong>{{bookingId}}</strong> sudah <strong>siap diunduh</strong>.</p>
+
+<div class="details">
+  <div class="detail-row">
+    <span class="detail-label">Booking ID</span>
+    <span class="detail-value">{{bookingId}}</span>
+  </div>
+  <div class="detail-row">
+    <span class="detail-label">Paket</span>
+    <span class="detail-value">{{packageName}}</span>
+  </div>
+  <div class="detail-row">
+    <span class="detail-label">Tanggal Sesi</span>
+    <span class="detail-value">{{slotDate}}</span>
+  </div>
+  <div class="detail-row">
+    <span class="detail-label">Status</span>
+    <span class="detail-value"><span class="badge badge-success">Selesai</span></span>
+  </div>
+</div>
+
+<div style="text-align: center;">
+  <a href="{{galleryUrl}}" class="button">Buka Galeri & Unduh</a>
+</div>
+
+<p class="message" style="margin-top: 24px; font-size: 14px; color: #6b7280;">
+  Galeri foto hanya dapat diakses melalui dashboard Anda. Link di atas mengarah ke halaman galeri terproteksi di dashboard, di mana Anda dapat mengunduh foto satu per satu atau mengunduh semua sekaligus dalam satu file ZIP. Tautan unduhan di halaman galeri dibuat saat Anda membuka halaman dan berlaku selama 1 jam. Jika ada kendala mengakses galeri, silakan hubungi kami melalui dashboard.
+</p>
+
+<div class="divider"></div>
+
+<p style="font-size: 14px; color: #6b7280; text-align: center;">
+  Puas dengan hasil fotonya? <a href="{{appUrl}}/booking/{{bookingId}}#review" style="color: #1f2937; font-weight: 500;">Berikan ulasan untuk fotografer ini</a>
+</p>

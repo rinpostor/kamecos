@@ -1,0 +1,48 @@
+<div class="greeting">Halo <strong>{{kamekoName}}</strong>,</div>
+<p class="message">Anda menerima <strong>ulasan baru</strong> dari <strong>{{cosplayerName}}</strong> untuk booking <strong>{{bookingId}}</strong>.</p>
+
+<div class="details">
+  <div class="detail-row">
+    <span class="detail-label">Booking ID</span>
+    <span class="detail-value">{{bookingId}}</span>
+  </div>
+  <div class="detail-row">
+    <span class="detail-label">Paket</span>
+    <span class="detail-value">{{packageName}}</span>
+  </div>
+  <div class="detail-row">
+    <span class="detail-label">Rating</span>
+    <span class="detail-value">{{#repeat reviewRating}}★{{/repeat}}{{#repeat 5-reviewRating}}☆{{/repeat}} ({{reviewRating}}/5)</span>
+  </div>
+  {{#if reviewComment}}
+  <div class="detail-row" style="flex-direction: column; gap: 8px; text-align: left;">
+    <span class="detail-label">Komentar</span>
+    <span class="detail-value" style="text-align: left; max-width: 100%; white-space: pre-wrap;">{{reviewComment}}</span>
+  </div>
+  {{/if}}
+  <div class="detail-row">
+    <span class="detail-label">Tanggal</span>
+    <span class="detail-value">{{slotDate}}</span>
+  </div>
+</div>
+
+{{#if reviewReply}}
+<div class="details" style="background: #f0fdf4; border: 1px solid #bbf7d0;">
+  <div class="detail-row" style="border-bottom: none; flex-direction: column; gap: 8px; text-align: left;">
+    <span class="detail-label">Balasan Anda</span>
+    <span class="detail-value" style="text-align: left; max-width: 100%; white-space: pre-wrap;">{{reviewReply}}</span>
+  </div>
+</div>
+{{/if}}
+
+<div style="text-align: center;">
+  <a href="{{appUrl}}/dashboard/kameko?tab=ulasan" class="button">Kelola Ulasan</a>
+</div>
+
+<p class="message" style="margin-top: 24px; font-size: 14px; color: #6b7280;">
+  {{#if reviewReply}}
+  Anda sudah membalas ulasan ini. Ulasan dan balasan akan tampil di profil publik Anda.
+  {{else}}
+  Balas ulasan ini untuk menunjukkan apresiasi atau tanggapan profesional. Balasan akan tampil di profil publik Anda.
+  {{/if}}
+</p>

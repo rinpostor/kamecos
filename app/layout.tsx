@@ -1,14 +1,10 @@
 import type { Metadata } from "next";
 import { Geist, Geist_Mono } from "next/font/google";
+import { Suspense } from "react";
 import "./globals.css";
 import { SiteHeader } from "@/components/site-header";
 import { SiteFooter } from "@/components/site-footer";
-
-/*
-  Konsep: Layout = kerangka yang sama untuk SEMUA halaman.
-  Isinya <html> + <body> yang membungkus {children}.
-  children = isi halaman yang sedang dibuka (hasil file page.tsx).
-*/
+import { WhatsAppFloat } from "@/components/site/whatsapp-float";
 
 const geistSans = Geist({
   variable: "--font-geist-sans",
@@ -21,21 +17,44 @@ const geistMono = Geist_Mono({
 });
 
 export const metadata: Metadata = {
-  title: "Kamecos — Marketplace Cosplayer & Fotografer Cosplay",
+  metadataBase: new URL("https://kamecos.local"),
+  title: {
+    default: "Kamecos — Marketplace Fotografer Cosplay",
+    template: "%s | Kamecos",
+  },
   description:
-    "Temukan fotografer cosplay, booking, dan kelola hasil foto dalam satu platform.",
+    "Kamecos menghubungkan cosplayer dan fotografer (Kameko). Jelajahi, booking, dan kelola sesi pemotretan cosplay di satu tempat.",
+  openGraph: {
+    type: "website",
+    siteName: "Kamecos",
+    title: "Kamecos — Marketplace Fotografer Cosplay",
+    description:
+      "Kamecos menghubungkan cosplayer dan fotografer (Kameko). Jelajahi, booking, dan kelola sesi pemotretan cosplay di satu tempat.",
+    locale: "id_ID",
+  },
+  twitter: {
+    card: "summary_large_image",
+    title: "Kamecos — Marketplace Fotografer Cosplay",
+    description:
+      "Kamecos menghubungkan cosplayer dan fotografer (Kameko). Jelajahi, booking, dan kelola sesi pemotretan cosplay di satu tempat.",
+  },
 };
 
-export default function RootLayout({ children }: LayoutProps<"/">) {
+export default function RootLayout({
+  children,
+}: Readonly<{
+  children: React.ReactNode;
+}>) {
   return (
-    <html
-      lang="id"
-      className={`${geistSans.variable} ${geistMono.variable} antialiased`}
-    >
-      <body className="min-h-dvh flex flex-col font-sans">
-        <SiteHeader />
-        <main className="flex-1">{children}</main>
+    <html lang="id" className={`${geistSans.variable} ${geistMono.variable}`}>
+      <meta name="viewport" content="width=device-width, initial-scale=1" />
+      <body className="min-h-dvh flex flex-col font-sans antialiased">
+        <Suspense fallback={<div className="h-16 border-b bg-background" />}>
+          <SiteHeader />
+        </Suspense>
+        <main className="flex-1 bg-transparent">{children}</main>
         <SiteFooter />
+        <WhatsAppFloat />
       </body>
     </html>
   );

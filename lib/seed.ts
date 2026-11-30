@@ -1,13 +1,39 @@
 /*
   ============================================================
-  SEED DATA (data contoh / dummy)
-  Konsep: untuk sekarang UI pakai data lokal ini dulu,
-  supaya halaman langsung tampil walau belum ada database.
-  Nanti (tahap Supabase) data ini pindah ke database,
-  dan file ini jadi bahan isi tabel.
-  ponytail: hapus/abaikan file ini begitu data asli masuk dari Supabase.
+  SEED (LEGACY) — tidak lagi memuat data dummy.
+  ============================================================
+  Sejak produksi, SELURUH data diambil langsung dari database
+  Supabase (lihat lib/data.ts). Modul ini hanya mempertahankan:
+    - tipe data bersama (Kameko, Cosplayer, GalleryItem, Package, …)
+    - forward compat: formatRupiah / initials kini dari lib/format.
+
+  Array data (galleryItems, cosplayers, kamekos, packages,
+  seedReviews) DIBUANG. Jangan menambahkan data dummy di sini.
   ============================================================
 */
+
+export { formatRupiah, initials } from "@/lib/format";
+
+export type Kameko = {
+  id: string;
+  /** slug URL opsional; untuk data DB ini = handle tanpa @ */
+  slug?: string;
+  name: string;
+  handle?: string;
+  city: string;
+  styles: string[];
+  rating: number;
+  reviewCount: number;
+  priceFrom: number;
+  verified?: boolean;
+  ad?: boolean;
+  bio?: string;
+  avatarGradient?: string;
+  /** URL avatar dari DB (profiles.avatar_url) */
+  avatarUrl?: string | null;
+  /** Apakah kameko ini sedang dipromosikan (badge "Dipromosikan") */
+  promoted?: boolean;
+};
 
 export type Cosplayer = {
   id: string;
@@ -15,113 +41,163 @@ export type Cosplayer = {
   handle: string;
   city: string;
   genre: string;
-};
-
-export type Kameko = {
-  id: string;
-  name: string;
-  city: string;
-  styles: string[];
-  rating: number;
-  reviews: number;
-  priceFrom: number; // harga paket termurah, dalam Rupiah
-  verified: boolean;
-  isAd: boolean; // REQ-033: kameko beriklan tampil paling depan
+  genres?: string[];
+  bio: string;
+  avatarGradient: string;
+  /** URL avatar dari DB (profiles.avatar_url) */
+  avatarUrl?: string | null;
+  /** Status promosi dihitung dari masa berlaku saat data dimuat di server. */
+  promoted?: boolean;
 };
 
 export type GalleryItem = {
   id: string;
   title: string;
   cosplayer: string;
+  cosplayerName: string;
+  cosplayerId: string;
+  kamekoId?: string;
   genre: string;
-  gradient: string; // class Tailwind untuk placeholder foto (belum ada foto asli)
+  gradient: string;
+  description?: string;
+  /** URL gambar asli dari DB (portfolio_items / cosplayer_portfolio_items) */
+  imageUrl?: string | null;
+  /** waktu dibuat (ISO) untuk urutan galeri DB */
+  createdAt?: string | null;
 };
 
-export type Paket = {
+export type Package = {
+  id: string;
+  slug: string;
   name: string;
   price: number;
   desc: string;
   features: string[];
+  highlight?: boolean;
+  kamekoId?: string;
 };
 
-/*
-  Bantu format angka jadi Rupiah: 150000 -> "Rp150.000".
-  Intl.NumberFormat = fitur bawaan browser/Node, bukan library.
-*/
-const rupiah = new Intl.NumberFormat("id-ID", {
-  style: "currency",
-  currency: "IDR",
-  maximumFractionDigits: 0,
-});
+export type SeedReview = {
+  id: string;
+  kamekoId: string;
+  cosplayerName: string;
+  rating: number;
+  comment: string;
+  date: string;
+};
 
-export function formatRupiah(n: number): string {
-  return rupiah.format(n);
+/** Alias kompatibilitas dengan seed lama. */
+export type Review = SeedReview;
+
+/** Harga platform untuk seluruh fotografer (single price). */
+export const PLATFORM_PACKAGE_PRICE = 350_000;
+
+// ---------------------------------------------------------------------------
+// Data array seed — KOSONG (produksi: semua dari DB)
+// ---------------------------------------------------------------------------
+
+export const galleryItems: GalleryItem[] = [];
+export const cosplayers: Cosplayer[] = [];
+export const kamekos: Kameko[] = [];
+export const packages: Package[] = [];
+
+/** Alias kompatibilitas (dipakai komponen beranda). */
+export const paketList = packages;
+
+/** Kompatibilitas: data unggulan untuk beranda. */
+export const featuredCosplayers: Cosplayer[] = cosplayers.slice(0, 4);
+export const featuredKamekos: Kameko[] = kamekos.slice(0, 4);
+
+export const seedReviews: SeedReview[] = [];
+
+// ---------------------------------------------------------------------------
+// HELPER — tidak lagi berguna (data kosong); dipertahankan agar impor lama
+// tidak patah sampai seluruh konsumen dimigrasi.
+// ---------------------------------------------------------------------------
+
+export function getCosplayerById(id: string): Cosplayer | undefined {
+  return cosplayers.find((c) => c.id === id);
 }
 
-/* Inisial nama untuk AvatarFallback: "Alya Putri" -> "AP" */
-export function initials(name: string): string {
-  return name
-    .split(" ")
-    .filter(Boolean)
-    .slice(0, 2)
-    .map((w) => w[0])
-    .join("")
-    .toUpperCase();
+export function getCosplayerByRef(ref: string): Cosplayer | undefined {
+  if (!ref) return undefined;
+  const r = ref.trim();
+  const h = r.replace(/^@/, "").toLowerCase();
+  return (
+    cosplayers.find((c) => c.id === r) ||
+    cosplayers.find((c) => c.handle.replace(/^@/, "").toLowerCase() === h) ||
+    cosplayers.find((c) => c.name.toLowerCase() === r.toLowerCase())
+  );
 }
 
-export const featuredCosplayers: Cosplayer[] = [
-  { id: "c1", name: "Alya Putri", handle: "@alyaputri", city: "Jakarta", genre: "Dark Fantasy" },
-  { id: "c2", name: "Valencia", handle: "@valencia.cos", city: "Jakarta", genre: "Pop/Bright" },
-  { id: "c3", name: "Rizky Pratama", handle: "@rizkyprtm", city: "Bandung", genre: "Anime" },
-  { id: "c4", name: "Nadine Maharani", handle: "@nadinemhr", city: "Jakarta", genre: "Fashion" },
-  { id: "c5", name: "Gita Pertiwi", handle: "@gitapertiwi", city: "Bandung", genre: "Special Effects" },
-  { id: "c6", name: "Maria Goreti", handle: "@maria.gore", city: "Kupang", genre: "Pop/Bright" },
-  { id: "c7", name: "Chen Mei Ling", handle: "@meiling.cos", city: "Surabaya", genre: "Dark Fantasy" },
-  { id: "c8", name: "Fatin Zahra", handle: "@fatinzahra", city: "Yogyakarta", genre: "Fashion" },
-];
+export function getKamekoById(id: string): Kameko | undefined {
+  return kamekos.find((k) => k.id === id);
+}
 
-export const featuredKamekos: Kameko[] = [
-  { id: "k1", name: "Bima Aditama", city: "Jakarta", styles: ["Dark Fantasy", "Gothic"], rating: 4.9, reviews: 32, priceFrom: 350000, verified: true, isAd: true },
-  { id: "k2", name: "Raka Maulana", city: "Bandung", styles: ["Anime", "Pop/Bright"], rating: 4.8, reviews: 27, priceFrom: 250000, verified: true, isAd: false },
-  { id: "k3", name: "Kevin Cahyadi", city: "Jakarta", styles: ["Special Effects", "Pop/Bright"], rating: 4.7, reviews: 19, priceFrom: 300000, verified: true, isAd: false },
-  { id: "k4", name: "Alika Putri", city: "Yogyakarta", styles: ["Pop/Bright", "Fashion"], rating: 4.9, reviews: 41, priceFrom: 275000, verified: true, isAd: false },
-  { id: "k5", name: "Yohanes Suryanto", city: "Surabaya", styles: ["Fashion", "Anime"], rating: 4.6, reviews: 14, priceFrom: 200000, verified: false, isAd: false },
-  { id: "k6", name: "Ahmad Fauzan", city: "Bekasi", styles: ["Dark Fantasy", "Special Effects"], rating: 4.8, reviews: 22, priceFrom: 325000, verified: true, isAd: false },
-];
+export function getKamekoBySlug(slug: string): Kameko | undefined {
+  const key = decodeURIComponent(slug).trim().toLowerCase();
+  const byHandle = key.startsWith("@") ? key : "@" + key;
+  return kamekos.find((k) => {
+    if (k.id.toLowerCase() === key) return true;
+    if (k.handle?.toLowerCase() === key || k.handle?.toLowerCase() === byHandle)
+      return true;
+    return k.name.toLowerCase().replace(/\s+/g, "-") === key;
+  });
+}
 
-export const galleryItems: GalleryItem[] = [
-  { id: "g1", title: "Ratu Kegelapan", cosplayer: "Alya Putri", genre: "Dark Fantasy", gradient: "from-fuchsia-500 to-purple-700" },
-  { id: "g2", title: "Magical Girl Spark", cosplayer: "Valencia", genre: "Pop/Bright", gradient: "from-pink-400 to-orange-400" },
-  { id: "g3", title: "Jenderal Perang", cosplayer: "Rizky Pratama", genre: "Anime", gradient: "from-rose-500 to-red-700" },
-  { id: "g4", title: "Elegance Noir", cosplayer: "Nadine Maharani", genre: "Fashion", gradient: "from-blue-500 to-indigo-700" },
-  { id: "g5", title: "Naga Api", cosplayer: "Gita Pertiwi", genre: "Special Effects", gradient: "from-orange-500 to-red-600" },
-  { id: "g6", title: "Bidadari Laut", cosplayer: "Maria Goreti", genre: "Pop/Bright", gradient: "from-cyan-400 to-blue-600" },
-  { id: "g7", title: "Mystic Fox", cosplayer: "Chen Mei Ling", genre: "Dark Fantasy", gradient: "from-violet-500 to-indigo-700" },
-  { id: "g8", title: "Cahaya Fajar", cosplayer: "Fatin Zahra", genre: "Fashion", gradient: "from-amber-400 to-yellow-500" },
-];
+export function getKamekoByRef(ref: string): Kameko | undefined {
+  if (!ref) return undefined;
+  const r = ref.trim();
+  const h = r.replace(/^@/, "").toLowerCase();
+  return (
+    kamekos.find((k) => k.id === r) ||
+    kamekos.find((k) => k.slug === r) ||
+    kamekos.find((k) => k.slug?.toLowerCase() === r.toLowerCase()) ||
+    kamekos.find((k) => k.handle?.replace(/^@/, "").toLowerCase() === h)
+  );
+}
 
-/*
-  REQ-007 + REQ-031: harga paket ditentukan PLATFORM (seragam untuk semua
-  kameko). Jadi harga ini satu untuk semua, bukan harga per fotografer.
-  Nilai = contoh sementara, sesuaikan saat kickoff.
-*/
-export const paketList: Paket[] = [
-  {
-    name: "Quick Session",
-    price: 150000,
-    desc: "Sesi singkat untuk konten IG/TikTok cepat.",
-    features: ["1 jam sesi", "10 foto", "Edit ringan", "Kirim ≤ 3 hari"],
-  },
-  {
-    name: "Standard",
-    price: 350000,
-    desc: "Paket paling pas untuk kebutuhan portofolio.",
-    features: ["2–3 jam sesi", "25 foto (15 edit)", "Konsultasi konsep", "1x revisi"],
-  },
-  {
-    name: "Premium",
-    price: 750000,
-    desc: "Hasil maksimal untuk brand dan konten komersial.",
-    features: ["4 jam sesi", "50 foto (25 edit)", "1 cetak HD", "2x revisi + lisensi"],
-  },
-];
+export function getPackageBySlug(kamekoId: string, slug: string): Package | undefined {
+  const key = slug.trim().toLowerCase();
+  return packages.find((p) => p.kamekoId === kamekoId && p.slug.toLowerCase() === key);
+}
+
+export function getKamekoPackages(kamekoId: string): Package[] {
+  return packages.filter((p) => p.kamekoId === kamekoId);
+}
+
+export function getReviewsForKameko(kamekoId: string): SeedReview[] {
+  return seedReviews.filter((r) => r.kamekoId === kamekoId);
+}
+
+export function getGalleryItemsForKameko(id: string): GalleryItem[] {
+  return galleryItems.filter((g) => g.kamekoId === id);
+}
+
+export function getGalleryItemsForCosplayer(id: string): GalleryItem[] {
+  return galleryItems.filter((g) => g.cosplayerId === id);
+}
+
+export function getAllCities(): string[] {
+  return Array.from(
+    new Set([...kamekos.map((k) => k.city), ...cosplayers.map((c) => c.city)])
+  ).sort();
+}
+
+export function getAllStyles(): string[] {
+  return getAllKamekoStyles();
+}
+
+export function getAllKamekoStyles(): string[] {
+  return Array.from(new Set(kamekos.flatMap((k) => k.styles))).sort();
+}
+
+export function getAllCosplayerCities(): string[] {
+  return Array.from(new Set(cosplayers.map((c) => c.city))).sort();
+}
+
+export function getAllCosplayerGenres(): string[] {
+  return Array.from(
+    new Set(cosplayers.flatMap((c) => c.genres?.length ? c.genres : [c.genre]))
+  ).sort();
+}

@@ -1,67 +1,96 @@
-import { Star, BadgeCheck } from "lucide-react";
+import Link from "next/link";
+import { connection } from "next/server";
+import { Star, BadgeCheck, Camera } from "lucide-react";
 
-import { Avatar, AvatarFallback } from "@/components/ui/avatar";
+import { Avatar, AvatarFallback, AvatarImage } from "@/components/ui/avatar";
 import { Badge } from "@/components/ui/badge";
+import { Button } from "@/components/ui/button";
 import { Card, CardContent } from "@/components/ui/card";
-import { featuredKamekos, formatRupiah, initials } from "@/lib/seed";
+import { getFeaturedKamekos } from "@/lib/data";
+import { formatRupiah, initials } from "@/lib/format";
 
-
-export function FeaturedKamekos() {
-  // urutkan: iklan dulu, lalu rating tertinggi
-  const sorted = [...featuredKamekos].sort((a, b) => {
-    if (a.isAd !== b.isAd) return a.isAd ? -1 : 1;
-    return b.rating - a.rating;
-  });
+export async function FeaturedKamekos() {
+  // cacheComponents: baca data per-request secara eksplisit; pemanggil wajib
+  // membungkus komponen ini dengan <Suspense> agar static shell tidak diblokir.
+  await connection();
+  const list = await getFeaturedKamekos(4);
 
   return (
-    <section id="kameko" className="bg-muted/40 py-16 sm:py-20">
-      <div className="mx-auto max-w-6xl px-4">
-        <div className="mb-8 text-center">
-          <h2 className="text-3xl font-bold tracking-tight">Featured Kameko</h2>
-          <p className="mt-2 text-muted-foreground">
-            Fotografer cosplay pilihan, siap menerima booking.
+    <section id="kameko" className="py-20 sm:py-24 border-y border-border/60">
+      <div className="mx-auto max-w-6xl px-4 sm:px-6">
+        <div className="mb-12 max-w-xl text-center">
+          <div className="flex items-center justify-center gap-2 mb-4">
+            <div className="h-10 w-10 rounded-full bg-gradient-to-r from-white to-blue-200 text-blue-900 border border-blue-200 flex items-center justify-center">
+              <Camera className="h-5 w-5" />
+            </div>
+            <h2 className="text-3xl font-bold tracking-tight">Fotografer Unggulan</h2>
+          </div>
+          <p className="text-muted-foreground">
+            Fotografer cosplay (Kameko) terverifikasi yang mengabadikan karakter favoritmu dengan presisi dan kreativitas.
           </p>
         </div>
 
-        <div className="grid gap-4 sm:grid-cols-2 lg:grid-cols-3">
-          {sorted.map((k) => (
-            <Card key={k.id} className="items-center text-center py-6">
-              <CardContent className="flex flex-col items-center gap-3 px-6">
-  
-                <Avatar className="size-20 text-xl font-semibold">
-                  <AvatarFallback className="bg-gradient-to-br from-fuchsia-500 to-purple-600 text-white">
-                    {initials(k.name)}
-                  </AvatarFallback>
-                </Avatar>
-
-                <div className="space-y-1">
-                  <p className="flex items-center justify-center gap-1 font-semibold">
-                    {k.name}
-                    {k.verified && (
-                      <BadgeCheck className="size-4 text-blue-600" aria-label="Terverifikasi" />
-                    )}
-                  </p>
-                  <p className="text-sm text-muted-foreground">{k.city}</p>
+        <div className="grid gap-6 sm:grid-cols-2 lg:grid-cols-4">
+          {list.map((k) => (
+            <Card key={k.id} className="transition-shadow hover:shadow-xl hover:shadow-purple-200/30 border border-purple-100">
+              <CardContent className="flex flex-col items-center gap-4 p-6 text-center">
+                <div className="relative">
+                  <Avatar className="size-20 text-xl">
+                    {k.avatarUrl ? (
+                      <AvatarImage src={k.avatarUrl} alt={k.name} className="object-cover" />
+                    ) : null}
+                    <AvatarFallback
+                      className={`bg-gradient-to-br ${k.avatarGradient} font-bold text-white`}
+                    >
+                      {initials(k.name)}
+                    </AvatarFallback>
+                  </Avatar>
+                  {k.verified && (
+                    <div className="absolute bottom-0 right-0 h-8 w-8 bg-white rounded-full flex items-center justify-center shadow-sm border-2 border-white">
+                      <BadgeCheck className="size-4 text-primary" aria-label="Terverifikasi" />
+                    </div>
+                  )}
                 </div>
 
-                <div className="flex flex-wrap justify-center gap-1.5">
-                  {k.styles.map((s) => (
-                    <Badge key={s} variant="secondary">
+                <div>
+                  <div className="flex items-center justify-center gap-1.5">
+                    <h3 className="font-bold leading-none">{k.name}</h3>
+                    {k.promoted ? <Badge variant="secondary">Dipromosikan</Badge> : null}
+                  </div>
+                  <p className="mt-1 text-xs text-muted-foreground">
+                    {k.handle} · {k.city}
+                  </p>
+                </div>
+
+                <div className="flex flex-wrap justify-center gap-2">
+                  {k.styles.slice(0, 2).map((s) => (
+                    <Badge key={s} variant="outline" className="text-[11px] border-purple-200 text-purple-600">
                       {s}
                     </Badge>
                   ))}
-                  {k.isAd && <Badge variant="default">Iklan</Badge>}
                 </div>
 
-                <div className="flex items-center gap-1 text-sm">
-                  <Star className="size-4 fill-amber-400 text-amber-400" />
-                  <span className="font-medium">{k.rating.toFixed(1)}</span>
-                  <span className="text-muted-foreground">({k.reviews})</span>
+                <div className="flex items-center gap-1 text-sm mt-3">
+                  <Star className="size-4 fill-amber-400 text-amber-400" aria-hidden="true" />
+                  <span className="font-bold">{k.rating}</span>
+                  <span className="text-muted-foreground">({k.reviewCount} ulasan)</span>
                 </div>
 
-                <p className="text-sm text-muted-foreground">
-                  Mulai <span className="font-medium text-foreground">{formatRupiah(k.priceFrom)}</span>
-                </p>
+                {k.priceFrom > 0 ? (
+                  <p className="mt-2 text-sm">
+                    Mulai{" "}
+                    <span className="font-bold text-foreground">{formatRupiah(k.priceFrom)}</span>
+                  </p>
+                ) : null}
+
+                <div className="mt-4 grid w-full gap-2">
+                  <Button asChild size="sm" className="w-full bg-gradient-to-r from-white to-blue-200 hover:bg-blue-200/90 shadow-lg shadow-primary/20">
+                    <Link href={`/profil/kameko/${k.id}`}>Lihat profil</Link>
+                  </Button>
+                  <Button asChild size="sm" variant="outline" className="w-full border-blue-200 hover:border-blue-300 hover:from-white hover:to-blue-100">
+                    <Link href={`/booking/kameko/${k.id}`}>Booking</Link>
+                  </Button>
+                </div>
               </CardContent>
             </Card>
           ))}

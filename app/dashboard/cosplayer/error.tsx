@@ -1,0 +1,24 @@
+"use client";
+
+import { Button } from "@/components/ui/button";
+import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card";
+
+export default function CosplayerDashboardError({ reset }: { error: Error; reset: () => void }) {
+  return (
+    <div className="mx-auto w-full max-w-2xl px-4 py-10 sm:px-6">
+      <Card>
+        <CardHeader>
+          <CardTitle>Dashboard belum dapat dimuat</CardTitle>
+          <CardDescription>
+            Data booking atau profil tidak berhasil diambil. Periksa koneksi lalu coba lagi.
+          </CardDescription>
+        </CardHeader>
+        <CardContent>
+          <Button type="button" onClick={reset} className="min-h-11">
+            Muat ulang dashboard
+          </Button>
+        </CardContent>
+      </Card>
+    </div>
+  );
+}

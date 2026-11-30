@@ -22,8 +22,8 @@
   --card-foreground: oklch(0.145 0 0);
   --popover: oklch(1 0 0);
   --popover-foreground: oklch(0.145 0 0);
-  --primary: oklch(0.205 0 0);
-  --primary-foreground: oklch(0.985 0 0);
+  --primary: oklch(0.789 0.104 230.317);
+  --primary-foreground: oklch(0.279 0.041 260.031);
   --secondary: oklch(0.97 0 0);
   --secondary-foreground: oklch(0.205 0 0);
   --muted: oklch(0.97 0 0);
@@ -35,6 +35,14 @@
   --border: oklch(0.922 0 0);
   --input: oklch(0.922 0 0);
   --ring: oklch(0.708 0 0);
+
+  --page-background: linear-gradient(
+    120deg,
+    #9cc1f9 0%,
+    #ffffff 34%,
+    #ffffff 68%,
+    #a6e4bd 100%
+  );
 }
 
 .dark {
@@ -57,6 +65,14 @@
   --border: oklch(1 0 0 / 10%);
   --input: oklch(1 0 0 / 15%);
   --ring: oklch(0.556 0 0);
+
+  --page-background: linear-gradient(
+    120deg,
+    #1d4a7a 0%,
+    #101827 34%,
+    #101827 68%,
+    #1d5a3a 100%
+  );
 }
 
 /*
@@ -101,4 +117,17 @@
   body {
     @apply bg-background text-foreground;
   }
+}
+
+/*
+  Latar seluruh halaman: biru -> putih -> hijau.
+  Diterapkan di html dan body supaya tidak tertutup background-color
+  dari layer lain. Area putih tetap dominan supaya teks mudah dibaca.
+*/
+html,
+body {
+  background: var(--page-background) fixed;
+  background-repeat: no-repeat;
+  touch-action: manipulation;
+  -webkit-tap-highlight-color: transparent;
 }

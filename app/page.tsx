@@ -1,33 +1,43 @@
 import { Suspense } from "react";
 
 import { Hero } from "@/components/home/hero";
+import { WhyKamecos } from "@/components/home/why-kamecos";
+import { Testimonials } from "@/components/home/testimonials";
 import { FeaturedCosplayers } from "@/components/home/featured-cosplayers";
 import { FeaturedKamekos } from "@/components/home/featured-kamekos";
 import { Gallery } from "@/components/home/gallery";
 import { HowItWorks } from "@/components/home/how-it-works";
 import { Packages } from "@/components/home/packages";
 
-/*
-  Konsep: page.tsx di folder app/ = RUTING.
-  app/page.tsx = alamat "/" (halaman utama).
-  File ini SERVER COMPONENT (tanpa "use client") — dirender di server,
-  jadi cepat + SEO bagus. Itu default di App Router.
-
-  Isi halaman = susunan section. Urutan dashboard (REQ-032):
-  (1) Featured Cosplayer -> (2) Featured Kameko -> (3) Gallery unggulan.
-*/
 export default function Home() {
   return (
     <>
       <Hero />
+      <WhyKamecos />
       <FeaturedCosplayers />
-      <FeaturedKamekos />
+      {/*
+        FeaturedKamekos membaca data per-request (connection() + query Supabase),
+        jadi wajib di balik <Suspense>.
+      */}
+      <Suspense
+        fallback={
+          <section id="kameko" className="bg-muted/40 py-16 sm:py-20">
+            <div className="mx-auto max-w-6xl px-4 sm:px-6">
+              <div className="mb-10 max-w-xl">
+                <h2 className="text-2xl font-bold tracking-tight sm:text-3xl">Fotografer Unggulan</h2>
+                <p className="mt-2 text-sm text-muted-foreground">Memuat fotografer&hellip;</p>
+              </div>
+            </div>
+          </section>
+        }
+      >
+        <FeaturedKamekos />
+      </Suspense>
       <Gallery />
+      <Testimonials />
       <HowItWorks />
       {/*
-        Konsep: <Suspense> = "bungkus bagian yang lambat".
-        Packages membaca database (butuh waktu), jadi dibungkus Suspense
-        dengan teks loading sementara. Section lain tetap dirender statis.
+        Packages membaca database, jadi dibungkus Suspense.
       */}
       <Suspense
         fallback={

@@ -1,0 +1,50 @@
+{{#cosplayer}}
+<div class="greeting">Halo <strong>{{cosplayerName}}</strong>,</div>
+<p class="message">Booking Anda telah berhasil dibuat! Berikut detailnya:</p>
+{{/cosplayer}}
+{{#kameko}}
+<div class="greeting">Halo <strong>{{kamekoName}}</strong>,</div>
+<p class="message">Anda menerima booking baru dari <strong>{{cosplayerName}}</strong>. Silakan cek detailnya:</p>
+{{/kameko}}
+
+<div class="details">
+  <div class="detail-row">
+    <span class="detail-label">Booking ID</span>
+    <span class="detail-value">{{bookingId}}</span>
+  </div>
+  <div class="detail-row">
+    <span class="detail-label">Paket</span>
+    <span class="detail-value">{{packageName}}</span>
+  </div>
+  <div class="detail-row">
+    <span class="detail-label">Tanggal Sesi</span>
+    <span class="detail-value">{{slotDate}}</span>
+  </div>
+  {{#if startTime}}
+  <div class="detail-row">
+    <span class="detail-label">Waktu</span>
+    <span class="detail-value">{{startTime}} - {{endTime}} WIB</span>
+  </div>
+  {{/if}}
+  <div class="detail-row">
+    <span class="detail-label">Total</span>
+    <span class="detail-value">Rp{{totalAmount}}</span>
+  </div>
+  <div class="detail-row">
+    <span class="detail-label">Status</span>
+    <span class="detail-value"><span class="badge badge-warning">Menunggu Konfirmasi</span></span>
+  </div>
+</div>
+
+<div style="text-align: center;">
+  <a href="{{appUrl}}/booking/{{bookingId}}" class="button">Lihat Detail Booking</a>
+</div>
+
+<p class="message" style="margin-top: 24px; font-size: 14px; color: #6b7280;">
+  {{#cosplayer}}
+  Kameko akan mengonfirmasi booking Anda dalam 1x24 jam. Anda akan mendapat notifikasi saat status berubah.
+  {{/cosplayer}}
+  {{#kameko}}
+  Silakan konfirmasi atau tolak booking ini melalui dashboard Kamecos Anda.
+  {{/kameko}}
+</p>

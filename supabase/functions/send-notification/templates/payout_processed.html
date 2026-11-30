@@ -1,0 +1,39 @@
+<div class="greeting">Halo <strong>{{kamekoName}}</strong>,</div>
+<p class="message">Pencairan dana (payout) untuk booking <strong>{{bookingId}}</strong> telah <strong>diproses</strong>.</p>
+
+<div class="details">
+  <div class="detail-row">
+    <span class="detail-label">Booking ID</span>
+    <span class="detail-value">{{bookingId}}</span>
+  </div>
+  <div class="detail-row">
+    <span class="detail-label">Paket</span>
+    <span class="detail-value">{{packageName}}</span>
+  </div>
+  <div class="detail-row">
+    <span class="detail-label">Tanggal Sesi</span>
+    <span class="detail-value">{{slotDate}}</span>
+  </div>
+  <div class="detail-row">
+    <span class="detail-label">Jumlah Pencairan</span>
+    <span class="detail-value" style="font-size: 18px; color: #166534;">Rp{{payoutAmount}}</span>
+  </div>
+  {{#if payoutRef}}
+  <div class="detail-row">
+    <span class="detail-label">Referensi Transaksi</span>
+    <span class="detail-value">{{payoutRef}}</span>
+  </div>
+  {{/if}}
+  <div class="detail-row">
+    <span class="detail-label">Status</span>
+    <span class="detail-value"><span class="badge badge-success">Selesai</span></span>
+  </div>
+</div>
+
+<div style="text-align: center;">
+  <a href="{{appUrl}}/dashboard/kameko?tab=wallet" class="button">Lihat Dompet</a>
+</div>
+
+<p class="message" style="margin-top: 24px; font-size: 14px; color: #6b7280;">
+  Dana akan masuk ke rekening Anda sesuai kebijakan bank (biasanya 1-2 hari kerja). Riwayat transaksi lengkap tersedia di menu Dompet di dashboard Kamecos Anda.
+</p>

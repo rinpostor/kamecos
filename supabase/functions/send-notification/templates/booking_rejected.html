@@ -1,0 +1,33 @@
+<div class="greeting">Halo <strong>{{cosplayerName}}</strong>,</div>
+<p class="message">Mohon maaf, booking Anda <strong>ditolak</strong> oleh fotografer.</p>
+
+<div class="details">
+  <div class="detail-row">
+    <span class="detail-label">Booking ID</span>
+    <span class="detail-value">{{bookingId}}</span>
+  </div>
+  <div class="detail-row">
+    <span class="detail-label">Paket</span>
+    <span class="detail-value">{{packageName}}</span>
+  </div>
+  <div class="detail-row">
+    <span class="detail-label">Tanggal Sesi</span>
+    <span class="detail-value">{{slotDate}}</span>
+  </div>
+  <div class="detail-row">
+    <span class="detail-label">Total</span>
+    <span class="detail-value">Rp{{totalAmount}}</span>
+  </div>
+  <div class="detail-row">
+    <span class="detail-label">Status</span>
+    <span class="detail-value"><span class="badge badge-danger">Ditolak</span></span>
+  </div>
+</div>
+
+<div style="text-align: center;">
+  <a href="{{appUrl}}/kameko" class="button button-secondary">Cari Fotografer Lain</a>
+</div>
+
+<p class="message" style="margin-top: 24px; font-size: 14px; color: #6b7280;">
+  Alasan penolakan mungkin karena jadwal fotografer sudah penuh atau ketidakcocokan konsep. Anda dapat mencari fotografer lain yang tersedia di tanggal yang sama.
+</p>

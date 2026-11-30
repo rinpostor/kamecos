@@ -1,1 +1,58 @@
+# Kamecos
 
+Marketplace web untuk menghubungkan **cosplayer** dan **fotografer cosplay (Kameko)**. Dibangun dengan Next.js (App Router), TypeScript, Tailwind CSS, dan Supabase.
+
+## Fitur utama (MVP)
+
+- Beranda, jelajah fotografer & cosplayer, profil publik.
+- Autentikasi (daftar/masuk/reset password) dengan Supabase Auth.
+- Booking sesi ke fotografer, ringkasan pembayaran dummy, dan halaman status booking.
+- Data dapat berjalan dari **seed lokal** (fallback) dan/atau tabel Supabase sesuai konfigurasi.
+
+## Prasyarat
+
+- Node.js 20+ dan npm
+- Akun & project [Supabase](https://supabase.com) (untuk auth/database)
+
+## Setup lokal
+
+1. **Install dependensi**
+   ```bash
+   npm install
+   ```
+
+2. **Konfigurasi environment**
+   - Salin `.env.example` menjadi `.env.local`
+   - Isi nilai dari Supabase Dashboard → Project Settings → API:
+     - `NEXT_PUBLIC_SUPABASE_URL`
+     - `NEXT_PUBLIC_SUPABASE_ANON_KEY`
+     - `SUPABASE_SERVICE_ROLE_KEY` (opsional, server-only untuk operasi admin tertentu)
+
+3. **Database (opsional tapi disarankan untuk alur penuh)**
+   - Jalankan migrasi SQL di folder `supabase/migrations/` pada project Supabase Anda (SQL Editor / Supabase CLI).
+   - Pastikan skema `profiles`, `kameko_packages`, `bookings`, dll. tersedia sesuai migrasi awal.
+
+4. **Jalankan development server**
+   ```bash
+   npm run dev
+   ```
+   Buka [http://localhost:3000](http://localhost:3000).
+
+## Script
+
+- `npm run dev` — server development
+- `npm run build` — build produksi
+- `npm run start` — jalankan hasil build
+- `npm run lint` — linting
+
+## Struktur penting
+
+- `app/` — route App Router (halaman publik, auth, booking, profil, dashboard)
+- `components/` — komponen UI dan fitur (discovery, booking, layout)
+- `lib/` — helper data (`lib/data.ts`, `lib/seed.ts`), auth, Supabase client, booking/payment
+- `supabase/migrations/` — migrasi database
+
+## Catatan
+
+- Tanpa konfigurasi Supabase, beberapa bagian dapat memakai data seed/fallback; fitur yang bergantung DB/auth memerlukan kredensial yang valid.
+- Pembayaran saat ini menggunakan alur/instruksi **dummy** untuk keperluan pengembangan.

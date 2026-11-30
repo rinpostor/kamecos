@@ -1,0 +1,39 @@
+<div class="greeting">Halo <strong>{{cosplayerName}}</strong>,</div>
+<p class="message">Kabar baik! Booking Anda telah <strong>dikonfirmasi</strong> oleh fotografer.</p>
+
+<div class="details">
+  <div class="detail-row">
+    <span class="detail-label">Booking ID</span>
+    <span class="detail-value">{{bookingId}}</span>
+  </div>
+  <div class="detail-row">
+    <span class="detail-label">Paket</span>
+    <span class="detail-value">{{packageName}}</span>
+  </div>
+  <div class="detail-row">
+    <span class="detail-label">Tanggal Sesi</span>
+    <span class="detail-value">{{slotDate}}</span>
+  </div>
+  {{#if startTime}}
+  <div class="detail-row">
+    <span class="detail-label">Waktu</span>
+    <span class="detail-value">{{startTime}} - {{endTime}} WIB</span>
+  </div>
+  {{/if}}
+  <div class="detail-row">
+    <span class="detail-label">Total</span>
+    <span class="detail-value">Rp{{totalAmount}}</span>
+  </div>
+  <div class="detail-row">
+    <span class="detail-label">Status</span>
+    <span class="detail-value"><span class="badge badge-success">Dikonfirmasi</span></span>
+  </div>
+</div>
+
+<div style="text-align: center;">
+  <a href="{{appUrl}}/booking/{{bookingId}}/bayar" class="button">Lanjutkan ke Pembayaran</a>
+</div>
+
+<p class="message" style="margin-top: 24px; font-size: 14px; color: #6b7280;">
+  Silakan selesaikan pembayaran sebelum tanggal sesi. Setelah pembayaran diverifikasi, status booking akan berubah menjadi "Dibayar".
+</p>

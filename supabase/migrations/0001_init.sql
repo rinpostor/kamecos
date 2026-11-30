@@ -30,11 +30,11 @@ create type public.booking_status as enum (
   'sengketa'              -- ada masalah, butuh admin
 );
 
--- status pembayaran (DP ditahan platform = escrow sederhana; lihat REQ-013)
+-- status pembayaran (pembayaran penuh ditahan platform / escrow sampai ketentuan terpenuhi; lihat REQ-013)
 create type public.payment_status as enum ('menunggu', 'dibayar', 'dikembalikan');
 
--- jenis pembayaran
-create type public.payment_type as enum ('deposit', 'pelunasan');
+-- jenis catatan pembayaran: pembayaran penuh di awal, atau pengembalian dana
+create type public.payment_type as enum ('full', 'refund');
 
 -- payment gateway pilihan (PRD: Midtrans/Xendit)
 create type public.payment_gateway as enum ('midtrans', 'xendit');
@@ -70,13 +70,13 @@ create table public.profiles (
   updated_at      timestamptz not null default now()
 );
 
--- 2.2 PACKAGES — paket harga. MILIK PLATFORM, sama untuk semua kameko (REQ-031:
--- kameko TIDAK menentukan harga sendiri). Admin/platform yang isi baris ini.
+-- 2.2 PACKAGES — paket harga. MILIK PLATFORM, ditetapkan oleh platform dan sama
+-- untuk semua paket (REQ-031: kameko TIDAK menentukan harga sendiri). Admin/platform yang isi.
 create table public.packages (
   id             uuid primary key default gen_random_uuid(),
   slug           text not null unique,      -- nama internal: 'quick-session'
   name           text not null,             -- nama tampil: 'Quick Session'
-  price          integer,                   -- rupiah; NULL = harga custom (Community Project)
+  price          integer,                   -- harga paket ditetapkan platform, seragam untuk semua paket (rupiah); NULL = harga custom (Community Project)
   duration_label text not null,             -- '1 jam sesi'
   photo_count    integer,                   -- jumlah foto; NULL untuk paket custom
   edited_count   integer,                   -- jumlah foto yang diedit
@@ -112,7 +112,7 @@ create table public.availability (
 );
 
 -- 2.5 BOOKINGS — pesanan. Inti dari Epic C (REQ-011 alur booking, REQ-012
--- biaya transparan, REQ-013 DP ditahan, REQ-014 ruang brief).
+-- biaya transparan, REQ-013 pembayaran penuh ditahan platform (escrow), REQ-014 ruang brief).
 create table public.bookings (
   id             uuid primary key default gen_random_uuid(),
   cosplayer_id   uuid not null references public.profiles (id),
@@ -125,8 +125,7 @@ create table public.bookings (
   end_time       time,
   brief          text,                -- REQ-014: brief konsep dari klien
 
-  total_amount   integer not null,    -- total harga paket (rupiah)
-  deposit_amount integer not null,    -- DP yang ditahan (bagian dari total)
+  total_amount   integer not null,    -- total harga paket, dibayar penuh di awal (rupiah)
   service_fee    integer not null,    -- komisi platform 5% (REQ-027)
 
   status         public.booking_status not null default 'menunggu_konfirmasi',
@@ -137,12 +136,12 @@ create table public.bookings (
   completed_at   timestamptz
 );
 
--- 2.6 PAYMENTS — catatan pembayaran per booking (REQ-013 escrow, REQ-015 metode)
+-- 2.6 PAYMENTS — catatan pembayaran per booking (REQ-013 escrow pembayaran penuh, REQ-015 metode)
 create table public.payments (
   id           uuid primary key default gen_random_uuid(),
   booking_id   uuid not null references public.bookings (id) on delete cascade,
-  payment_type public.payment_type not null default 'deposit',
-  amount       integer not null,
+  payment_type public.payment_type not null default 'full',
+  amount       integer not null, -- nominal pembayaran penuh (atau refund)
   status       public.payment_status not null default 'menunggu',
   gateway      public.payment_gateway,
   gateway_ref  text,                  -- id transaksi dari Midtrans/Xendit
@@ -404,13 +403,13 @@ create policy "storage_public_read_galleries" on storage.objects
 insert into public.packages
   (slug, name, price, duration_label, photo_count, edited_count, revisions, description, features, sort_order)
 values
-  ('quick-session', 'Quick Session', 150000, '1 jam sesi', 10, 10, 0,
+  ('quick-session', 'Quick Session', 500000, '1 jam sesi', 10, 10, 0,
    'Sesi singkat untuk konten IG/TikTok cepat.',
    array['1 jam sesi', '10 foto', 'Edit ringan', 'Kirim ≤ 3 hari'], 1),
-  ('standard', 'Standard', 350000, '2–3 jam sesi', 25, 15, 1,
+  ('standard', 'Standard', 500000, '2–3 jam sesi', 25, 15, 1,
    'Paket paling pas untuk kebutuhan portofolio.',
    array['2–3 jam sesi', '25 foto (15 edit)', 'Konsultasi konsep', '1x revisi'], 2),
-  ('premium', 'Premium', 750000, '4 jam sesi', 50, 25, 2,
+  ('premium', 'Premium', 500000, '4 jam sesi', 50, 25, 2,
    'Hasil maksimal untuk brand dan konten komersial.',
    array['4 jam sesi', '50 foto (25 edit)', '1 cetak HD', '2x revisi + lisensi'], 3),
   ('community-project', 'Community Project', null, 'Sesuai kebutuhan', null, null, null,

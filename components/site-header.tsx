@@ -1,42 +1,68 @@
+import Link from "next/link";
+import { Camera } from "lucide-react";
+import { connection } from "next/server";
+
+import { getAuthProfile } from "@/lib/auth/guards";
+import { UserMenu } from "@/components/profile/user-menu";
+import { MobileNav } from "@/components/mobile-nav";
 import { Button } from "@/components/ui/button";
-import { Camera, Menu } from "lucide-react";
 
-export function SiteHeader() {
+/*
+  site-header jadi async Server Component:
+  - await connection() agar render per-request (baca cookie/session saat runtime)
+  - ambil profil via getAuthProfile() dan tampilkan UserMenu bila login
+*/
+export async function SiteHeader() {
+  await connection();
+  const auth = await getAuthProfile();
+
   return (
-    <header className="sticky top-0 z-40 w-full border-b bg-background/80 backdrop-blur">
-      <div className="relative mx-auto flex h-16 max-w-6xl items-center justify-between px-4">
-        {/* Logo: ikon + nama brand */}
-        <a href="#" className="flex items-center gap-2 font-semibold">
-          <span className="flex size-8 items-center justify-center rounded-lg bg-primary text-primary-foreground">
-            <Camera className="size-4" />
+    <header className="sticky top-0 z-50 w-full border-b border-border bg-background">
+      <div className="mx-auto flex h-16 max-w-6xl items-center justify-between px-4 sm:px-6">
+        {/* Brand */}
+        <Link href="/" className="flex items-center gap-2 font-semibold tracking-tight">
+          <span className="flex size-8 items-center justify-center rounded-lg bg-gradient-to-r from-white to-blue-200 text-blue-900 border border-blue-200">
+            <Camera className="size-4" aria-hidden="true" />
           </span>
-          Kamecos
-        </a>
+          <span className="text-lg">Kamecos</span>
+        </Link>
 
-        {/* Nav desktop (dipusatkan absolut biar selalu di tengah) */}
-        <nav className="absolute left-1/2 hidden -translate-x-1/2 items-center gap-6 text-sm md:flex">
-          <a href="#cosplayer" className="text-muted-foreground hover:text-foreground transition-colors">
-            Cosplayer
-          </a>
-          <a href="#kameko" className="text-muted-foreground hover:text-foreground transition-colors">
-            Fotografer
-          </a>
-          <a href="#galeri" className="text-muted-foreground hover:text-foreground transition-colors">
-            Galeri
-          </a>
-          <a href="#paket" className="text-muted-foreground hover:text-foreground transition-colors">
-            Paket
-          </a>
+        {/* Navigasi utama (desktop) */}
+        <nav aria-label="Utama" className="hidden items-center gap-6 text-sm font-medium md:flex">
+          <Link href="/kameko" className="text-muted-foreground transition-colors hover:text-foreground">
+            Jelajahi Fotografer
+          </Link>
+          <Link href="/cosplayer" className="text-muted-foreground transition-colors hover:text-foreground">
+            Jelajahi Cosplayer
+          </Link>
+          <Link href="/cosplay-lab" className="text-muted-foreground transition-colors hover:text-foreground">
+            Cosplay Lab
+          </Link>
         </nav>
 
+        {/* Aksi kanan: menu user kalau login, kalau tidak tombol Masuk/Daftar */}
         <div className="flex items-center gap-2">
-          <Button variant="ghost" size="sm" className="hidden sm:inline-flex">
-            Masuk
-          </Button>
-          <Button size="sm">Daftar Gratis</Button>
-          <Button variant="ghost" size="icon" className="md:hidden">
-            <Menu className="size-4" />
-          </Button>
+          {auth ? (
+            <UserMenu
+              name={auth.full_name}
+              email={auth.email}
+              avatarUrl={auth.avatar_url}
+            />
+          ) : (
+            <>
+              <Button variant="ghost" size="sm" asChild className="hidden sm:inline-flex">
+                <Link href="/login">Masuk</Link>
+              </Button>
+              <Button size="sm" asChild className="hidden sm:inline-flex">
+                <Link href="/daftar">Daftar</Link>
+              </Button>
+            </>
+          )}
+          <MobileNav
+            isAuthed={Boolean(auth)}
+            role={auth?.role ?? null}
+            displayName={auth?.full_name ?? auth?.email ?? null}
+          />
         </div>
       </div>
     </header>

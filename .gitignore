@@ -42,3 +42,42 @@ next-env.d.ts
 
 # dokumentasi lokal (tidak ikut repo)
 PENJELASAN-KODE.md
+
+# artefak pengujian & skrip helper lokal (tidak ikut repo)
+# Berisi skrip sekali pakai + log verifikasi, tidak boleh ikut ter-commit.
+/tmp/
+/check-*.js
+/check-*.mjs
+/create-test-*.js
+/signup-test-users*.js
+/test-accounts.js
+/test-admin-create.mjs
+/test-email.mjs
+/test-server-actions.mjs
+/test-signup.js
+/debug-signup*.js
+/poll-ready.mjs
+/verify-service-role.mjs
+/admin-update-password.mjs
+/login-existing.mjs
+/reset-password.mjs
+/test-dashboard*.mjs
+/test-signup.mjs
+/test-simple.js
+/scripts/seed-dummy-data.mjs
+
+# local testing / debug
+playwright-report/
+test-results/
+debug-*.png
+*.log
+
+# local scripts / docs
+update_report.py
+generate_final_report.py
+generate_final_report2.py
+generate_portfolio_report.py
+generate_report.py
+TESTING_CHECKLIST.md
+scripts/
+docs/

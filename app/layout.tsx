@@ -5,6 +5,8 @@ import "./globals.css";
 import { SiteHeader } from "@/components/site-header";
 import { SiteFooter } from "@/components/site-footer";
 import { WhatsAppFloat } from "@/components/site/whatsapp-float";
+import { Analytics } from "@vercel/analytics/next";
+
 
 const geistSans = Geist({
   variable: "--font-geist-sans",
@@ -55,6 +57,7 @@ export default function RootLayout({
         <main className="flex-1 bg-transparent">{children}</main>
         <SiteFooter />
         <WhatsAppFloat />
+        <Analytics />
       </body>
     </html>
   );

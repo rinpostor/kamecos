@@ -11,21 +11,21 @@ const HERO_IMAGES = {
 function HeroSideImage({ side, label }: { side: "left" | "right"; label: string }) {
   return (
     <div
-      className={`pointer-events-none absolute top-1/2 hidden -translate-y-1/2 lg:block ${
-        side === "left" ? "left-0 -rotate-4 xl:left-4" : "right-0 rotate-4 xl:right-4"
+      className={`pointer-events-none absolute top-1/2 -translate-y-1/2 z-0 ${
+        side === "left" ? "left-4 -rotate-4" : "right-4 rotate-4"
       }`}
     >
-      <div className="relative size-60 overflow-hidden rounded-[2rem] border-8 border-white shadow-2xl shadow-purple-200/60 xl:size-72">
+      <div className="relative size-60 overflow-hidden rounded-[2rem] border-8 border-white shadow-2xl shadow-purple-200/60">
         <Image
           src={HERO_IMAGES[side === "left" ? "left" : "right"]}
           alt={label}
           fill
-          sizes="(max-width: 1024px) 240px, 288px"
+          sizes="(max-width: 1024px) 200px, 288px"
           className="object-cover"
           priority
         />
         <div className="absolute inset-0 bg-gradient-to-t from-purple-900/20 via-transparent to-transparent" />
-        <span className="absolute bottom-3 left-3 inline-flex items-center gap-1 rounded-full bg-white/90 px-2.5 py-1 text-[11px] font-semibold text-purple-700 shadow-sm">
+        <span className="absolute bottom-2 left-2 inline-flex items-center gap-1 rounded-full bg-white/90 px-2 py-0.5 text-[10px] font-semibold text-purple-700 shadow-sm">
           <Star className="size-3 fill-amber-400 text-amber-400" aria-hidden="true" />
           {label}
         </span>

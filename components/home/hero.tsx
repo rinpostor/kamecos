@@ -17,7 +17,7 @@ function HeroSideImage({ side, label }: { side: "left" | "right"; label: string 
           : "right-4 top-4 rotate-6 sm:right-4 sm:top-1/2 sm:-translate-y-1/2 lg:right-4"
       }`}
     >
-      <div className={`relative size-28 sm:size-48 lg:size-60 overflow-hidden rounded-[2rem] border-8 border-white shadow-2xl shadow-purple-200/60 xl:size-72`}>
+      <div className={`relative size-24 sm:size-48 lg:size-60 overflow-hidden rounded-[2rem] border-8 border-white shadow-2xl shadow-purple-200/60 xl:size-72`}>
         <Image
           src={HERO_IMAGES[side === "left" ? "left" : "right"]}
           alt={label}
@@ -43,7 +43,7 @@ export function Hero() {
       <HeroSideImage side="left" label="Cosplayer" />
       <HeroSideImage side="right" label="Kameko" />
 
-      <div className="relative z-10 mx-auto max-w-3xl flex flex-col items-center gap-6 px-4 text-center pt-24 sm:pt-0">
+      <div className="relative z-10 mx-auto max-w-3xl flex flex-col items-center gap-6 px-4 text-center pt-32 sm:pt-0">
         <Badge variant="secondary" className="gap-1.5 px-3 py-1 border border-purple-200/50 bg-purple-50/50">
           <Sparkles className="h-3.5 w-3.5" />
           Komunitas Cosplay & Kameko Indonesia

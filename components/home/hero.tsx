@@ -36,7 +36,7 @@ function HeroSideImage({ side, label }: { side: "left" | "right"; label: string 
 
 export function Hero() {
   return (
-    <section className="relative overflow-hidden py-24 sm:py-28 lg:py-32">
+    <section className="relative overflow-hidden py-24 sm:py-28 lg:py-32 pb-40 sm:pb-0">
       {/* Gambar asli dari public/images */}
       <HeroSideImage side="left" label="Cosplayer" />
       <HeroSideImage side="right" label="Kameko" />

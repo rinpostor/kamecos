@@ -11,11 +11,11 @@ const HERO_IMAGES = {
 function HeroSideImage({ side, label }: { side: "left" | "right"; label: string }) {
   return (
     <div
-      className={`pointer-events-none absolute top-1/2 -translate-y-1/2 z-0 ${
-        side === "left" ? "left-4 -rotate-4" : "right-4 rotate-4"
+      className={`pointer-events-none absolute z-0 bottom-24 sm:bottom-auto sm:top-1/2 sm:-translate-y-1/2 md:bottom-auto md:top-1/2 md:-translate-y-1/2 ${
+        side === "left" ? "left-2 -rotate-6 sm:left-4 sm:-rotate-4 lg:left-4" : "right-2 rotate-6 sm:right-2 sm:rotate-4 lg:right-4"
       }`}
     >
-      <div className="relative size-60 overflow-hidden rounded-[2rem] border-8 border-white shadow-2xl shadow-purple-200/60">
+      <div className={`relative size-36 sm:size-48 lg:size-60 overflow-hidden rounded-[2rem] border-8 border-white shadow-2xl shadow-purple-200/60 xl:size-72`}>
         <Image
           src={HERO_IMAGES[side === "left" ? "left" : "right"]}
           alt={label}

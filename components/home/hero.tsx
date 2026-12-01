@@ -11,11 +11,13 @@ const HERO_IMAGES = {
 function HeroSideImage({ side, label }: { side: "left" | "right"; label: string }) {
   return (
     <div
-      className={`pointer-events-none absolute z-0 bottom-24 sm:bottom-auto sm:top-1/2 sm:-translate-y-1/2 md:bottom-auto md:top-1/2 md:-translate-y-1/2 ${
-        side === "left" ? "left-2 -rotate-6 sm:left-4 sm:-rotate-4 lg:left-4" : "right-2 rotate-6 sm:right-2 sm:rotate-4 lg:right-4"
+      className={`pointer-events-none absolute z-0 ${
+        side === "left"
+          ? "left-4 top-4 -rotate-6 sm:left-4 sm:top-1/2 sm:-translate-y-1/2 lg:left-4"
+          : "right-4 top-4 rotate-6 sm:right-4 sm:top-1/2 sm:-translate-y-1/2 lg:right-4"
       }`}
     >
-      <div className={`relative size-36 sm:size-60 lg:size-60 overflow-hidden rounded-[2rem] border-8 border-white shadow-2xl shadow-purple-200/60 xl:size-72`}>
+      <div className={`relative size-28 sm:size-48 lg:size-60 overflow-hidden rounded-[2rem] border-8 border-white shadow-2xl shadow-purple-200/60 xl:size-72`}>
         <Image
           src={HERO_IMAGES[side === "left" ? "left" : "right"]}
           alt={label}
@@ -36,12 +38,12 @@ function HeroSideImage({ side, label }: { side: "left" | "right"; label: string 
 
 export function Hero() {
   return (
-    <section className="relative overflow-hidden py-24 sm:py-28 lg:py-32 pb-40 sm:pb-0">
+    <section className="relative overflow-hidden py-24 sm:py-28 lg:py-32 pb-20 sm:pb-0">
       {/* Gambar asli dari public/images */}
       <HeroSideImage side="left" label="Cosplayer" />
       <HeroSideImage side="right" label="Kameko" />
 
-      <div className="relative z-10 mx-auto max-w-3xl flex flex-col items-center gap-6 px-4 text-center">
+      <div className="relative z-10 mx-auto max-w-3xl flex flex-col items-center gap-6 px-4 text-center pt-24 sm:pt-0">
         <Badge variant="secondary" className="gap-1.5 px-3 py-1 border border-purple-200/50 bg-purple-50/50">
           <Sparkles className="h-3.5 w-3.5" />
           Komunitas Cosplay & Kameko Indonesia

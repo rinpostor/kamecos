@@ -11,7 +11,7 @@ const HERO_IMAGES = {
 function HeroSideImage({ side, label }: { side: "left" | "right"; label: string }) {
   return (
     <div
-      className={`pointer-events-none absolute z-0 bottom-24 sm:bottom-auto sm:top-1/2 sm:-translate-y-1/2 md:bottom-auto md:top-1/2 md:-translate-y-1/2 ${
+      className={`pointer-events-none absolute hidden sm:block z-0 bottom-24 sm:bottom-auto sm:top-1/2 sm:-translate-y-1/2 md:bottom-auto md:top-1/2 md:-translate-y-1/2 ${
         side === "left" ? "left-2 -rotate-6 sm:left-4 sm:-rotate-4 lg:left-4" : "right-2 rotate-6 sm:right-2 sm:rotate-4 lg:right-4"
       }`}
     >

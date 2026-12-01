@@ -13,11 +13,11 @@ function HeroSideImage({ side, label }: { side: "left" | "right"; label: string 
     <div
       className={`pointer-events-none absolute z-0 ${
         side === "left"
-          ? "left-4 top-4 -rotate-6 sm:left-4 sm:top-1/2 sm:-translate-y-1/2 lg:left-4"
-          : "right-4 top-4 rotate-6 sm:right-4 sm:top-1/2 sm:-translate-y-1/2 lg:right-4"
+          ? "left-4 top-4 -rotate-6 sm:left-0 sm:top-1/2 sm:-translate-y-1/2 lg:left-4 lg:-rotate-4 xl:left-4"
+          : "right-4 top-4 rotate-6 sm:right-0 sm:top-1/2 sm:-translate-y-1/2 lg:right-4 lg:rotate-4 xl:right-4"
       }`}
     >
-      <div className={`relative size-24 sm:size-48 lg:size-60 overflow-hidden rounded-[2rem] border-8 border-white shadow-2xl shadow-purple-200/60 xl:size-72`}>
+      <div className={`relative size-24 sm:size-60 lg:size-72 overflow-hidden rounded-[2rem] border-8 border-white shadow-2xl shadow-purple-200/60 xl:size-72`}>
         <Image
           src={HERO_IMAGES[side === "left" ? "left" : "right"]}
           alt={label}

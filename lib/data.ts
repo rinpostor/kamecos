@@ -298,7 +298,8 @@ export async function getKamekoDetail(ref: string): Promise<KamekoDetail | null>
   return buildKamekoDetail(db, dbPackages, dbPortfolio, dbReviews);
 }
 
-/** Semua kameko dari tabel profiles (role = kameko), diurutkan rating. */
+/** Semua kameko dari tabel profiles (role = kameko). Promosi aktif tampil
+ *  paling depan, sisanya urut rating. */
 export async function getAllKamekos(): Promise<Kameko[]> {
   try {
     const supabase = await createClient();
@@ -310,22 +311,24 @@ export async function getAllKamekos(): Promise<Kameko[]> {
       .order("rating_count", { ascending: false });
 
     if (!error && data) {
-      return data.map((row) => {
-        const base = dbProfileToKameko(row as DbProfileRow);
-        return {
-          ...base,
-          id: row.id,
-          slug: row.handle || row.id,
-          name: row.full_name || base.name,
-          handle: row.handle ? `@${row.handle}` : base.handle,
-          city: row.city || base.city,
-          bio: row.bio || base.bio,
-          avatarUrl: row.avatar_url || base.avatarUrl,
-          rating: Number(row.rating ?? base.rating),
-          reviewCount: Number(row.rating_count ?? base.reviewCount),
-          priceFrom: 0,
-        };
-      });
+      return data
+        .map((row) => {
+          const base = dbProfileToKameko(row as DbProfileRow);
+          return {
+            ...base,
+            id: row.id,
+            slug: row.handle || row.id,
+            name: row.full_name || base.name,
+            handle: row.handle ? `@${row.handle}` : base.handle,
+            city: row.city || base.city,
+            bio: row.bio || base.bio,
+            avatarUrl: row.avatar_url || base.avatarUrl,
+            rating: Number(row.rating ?? base.rating),
+            reviewCount: Number(row.rating_count ?? base.reviewCount),
+            priceFrom: 0,
+          };
+        })
+        .sort((a, b) => Number(Boolean(b.promoted)) - Number(Boolean(a.promoted)));
     }
   } catch {
     // DB-only: kalau gagal, hasilnya kosong.
@@ -333,7 +336,8 @@ export async function getAllKamekos(): Promise<Kameko[]> {
   return [];
 }
 
-/** Semua cosplayer dari tabel profiles (role = cosplayer), diurutkan nama. */
+/** Semua cosplayer dari tabel profiles (role = cosplayer). Promosi aktif
+ *  tampil paling depan, sisanya urut nama. */
 export async function getAllCosplayers(): Promise<Cosplayer[]> {
   try {
     const supabase = await createClient();
@@ -344,7 +348,9 @@ export async function getAllCosplayers(): Promise<Cosplayer[]> {
       .order("full_name", { ascending: true });
 
     if (!error && data) {
-      return data.map((row) => dbProfileToCosplayer(row as DbProfileRow));
+      return data
+        .map((row) => dbProfileToCosplayer(row as DbProfileRow))
+        .sort((a, b) => Number(Boolean(b.promoted)) - Number(Boolean(a.promoted)));
     }
   } catch {
     // DB-only: kalau gagal, hasilnya kosong.

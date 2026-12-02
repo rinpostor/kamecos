@@ -68,6 +68,7 @@ export type CosplayerDashboardPortfolioItem = {
   image_url: string;
   character_name: string | null;
   created_at: string;
+  is_pinned?: boolean;
 };
 
 export type DashboardActionState = {

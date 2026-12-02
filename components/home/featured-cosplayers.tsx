@@ -41,7 +41,7 @@ export async function FeaturedCosplayers() {
             </p>
           </div>
         ) : (
-          <div className="grid grid-cols-2 gap-6 sm:grid-cols-4">
+          <div className="grid grid-cols-4 gap-6">
             {list.map((c, i) => (
               <Card
                 key={c.id}

@@ -39,7 +39,7 @@ export async function Gallery() {
             </p>
           </div>
         ) : (
-          <div className="grid grid-cols-2 gap-6 sm:grid-cols-3 lg:grid-cols-4">
+          <div className="grid grid-cols-4 gap-6">
             {items.map((g: GalleryItem, i) => (
               <figure
                 key={g.id}

@@ -429,13 +429,25 @@ export async function fetchCosplayerById(id: string): Promise<Cosplayer | null> 
 export async function fetchFeaturedGallery(limit = 8): Promise<GalleryItem[]> {
   try {
     const supabase = await createClient();
-    const { data, error } = await supabase
+    const columns =
+      "id, title, image_url, character_name, created_at, cosplayer_id, cosplayer:profiles!cosplayer_portfolio_items_cosplayer_id_fkey(full_name)";
+    // Foto yang disematkan tampil lebih dulu, sisa slot diisi foto terbaru.
+    let { data, error } = await supabase
       .from("cosplayer_portfolio_items")
-      .select(
-        "id, title, image_url, character_name, created_at, cosplayer_id, cosplayer:profiles!cosplayer_portfolio_items_cosplayer_id_fkey(full_name)"
-      )
+      .select(columns)
+      .order("is_pinned", { ascending: false })
+      .order("pinned_at", { ascending: false, nullsFirst: false })
       .order("created_at", { ascending: false })
       .limit(limit);
+
+    if (error) {
+      // Migrasi sematan belum diterapkan: pakai urutan lama.
+      ({ data, error } = await supabase
+        .from("cosplayer_portfolio_items")
+        .select(columns)
+        .order("created_at", { ascending: false })
+        .limit(limit));
+    }
 
     if (error || !data) return [];
 

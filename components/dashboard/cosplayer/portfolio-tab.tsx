@@ -1,12 +1,13 @@
 "use client";
 
 import { useActionState, useState } from "react";
-import { ArrowRight, Loader2 } from "lucide-react";
+import { ArrowRight, Loader2, Pin, PinOff } from "lucide-react";
 import Link from "next/link";
 
 import {
   createCosplayerPortfolioItem,
   deleteCosplayerPortfolioItem,
+  toggleCosplayerPortfolioPin,
   updateCosplayerPortfolioItem,
 } from "@/app/dashboard/cosplayer/actions";
 import { initialDashboardActionState, type DashboardActionState } from "@/lib/cosplayer-dashboard";
@@ -23,6 +24,7 @@ type PortfolioTabProps = {
     image_url: string;
     character_name: string | null;
     created_at: string;
+    is_pinned?: boolean;
   }>;
 };
 
@@ -53,7 +55,13 @@ export function PortfolioTab({ portfolio }: PortfolioTabProps) {
 
       <div className="rounded-xl border bg-card p-4">
         <CardHeader className="flex flex-row items-center justify-between pb-3">
-          <CardTitle className="text-base">Kelola portofolio</CardTitle>
+          <div className="space-y-1">
+            <CardTitle className="text-base">Kelola portofolio</CardTitle>
+            <CardDescription>
+              Sematkan satu foto agar tampil di galeri beranda. Foto lain tetap
+              tampil di profil publik Anda.
+            </CardDescription>
+          </div>
           <Button
             variant="outline"
             size="sm"
@@ -155,7 +163,7 @@ function AddPortfolioForm({
   );
 }
 
-function PortfolioItemCard({ item }: { item: { id: string; title: string; image_url: string; character_name: string | null; created_at: string } }) {
+function PortfolioItemCard({ item }: { item: { id: string; title: string; image_url: string; character_name: string | null; created_at: string; is_pinned?: boolean } }) {
   const [editing, setEditing] = useState(false);
   const [title, setTitle] = useState(item.title);
   const [characterName, setCharacterName] = useState(item.character_name ?? "");
@@ -166,6 +174,10 @@ function PortfolioItemCard({ item }: { item: { id: string; title: string; image_
   );
   const [deleteState, deleteAction, deletePending] = useActionState(
     deleteCosplayerPortfolioItem,
+    initialDashboardActionState,
+  );
+  const [pinState, pinAction, pinPending] = useActionState(
+    toggleCosplayerPortfolioPin,
     initialDashboardActionState,
   );
 
@@ -188,9 +200,14 @@ function PortfolioItemCard({ item }: { item: { id: string; title: string; image_
             {item.title}
           </span>
         </div>
-        <Badge variant="outline" className="text-xs">
-          {item.character_name ? "Character" : "General"}
-        </Badge>
+        <div className="flex flex-wrap items-center justify-end gap-1.5">
+          {item.is_pinned && (
+            <Badge className="text-xs">Disematkan</Badge>
+          )}
+          <Badge variant="outline" className="text-xs">
+            {item.character_name ? "Character" : "General"}
+          </Badge>
+        </div>
       </CardHeader>
       <CardContent className="space-y-3 flex-1">
         {editing ? (
@@ -270,7 +287,26 @@ function PortfolioItemCard({ item }: { item: { id: string; title: string; image_
             <ArrowRight className="mr-1 size-3.5" aria-hidden="true" />
             Lihat detail
           </Link>
-          <div className="flex items-center gap-2">
+          <div className="flex flex-wrap items-center gap-2">
+            <form action={pinAction}>
+              <input type="hidden" name="portfolioId" value={item.id} />
+              <Button
+                type="submit"
+                variant={item.is_pinned ? "secondary" : "outline"}
+                size="sm"
+                disabled={pinPending}
+                className="min-h-auto px-2"
+              >
+                {pinPending ? (
+                  <Loader2 className="size-3.5 animate-spin" aria-hidden="true" />
+                ) : item.is_pinned ? (
+                  <PinOff className="mr-1 size-3.5" aria-hidden="true" />
+                ) : (
+                  <Pin className="mr-1 size-3.5" aria-hidden="true" />
+                )}
+                {item.is_pinned ? "Lepas" : "Sematkan"}
+              </Button>
+            </form>
             <Button
               type="button"
               variant="outline"
@@ -310,6 +346,14 @@ function PortfolioItemCard({ item }: { item: { id: string; title: string; image_
             </form>
           </div>
         </div>
+        {pinState.message && (
+          <p
+            className={pinState.status === "error" ? "text-xs text-destructive" : "text-xs text-muted-foreground"}
+            role={pinState.status === "error" ? "alert" : "status"}
+          >
+            {pinState.message}
+          </p>
+        )}
       </CardContent>
     </Card>
   );

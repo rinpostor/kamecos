@@ -82,7 +82,7 @@ function PlanCard({ plan, selected, onSelect }: { plan: PromotionPlan; selected:
             <Badge variant="outline" className="text-xs">{plan.durationDays} hari</Badge>
           </div>
           <p className="mt-1 text-sm text-muted-foreground">{plan.description}</p>
-          <p className="mt-2 text-xl font-bold text-primary">{formatCurrency(plan.priceCents)}</p>
+          <p className="mt-2 text-xl font-bold text-primary">{formatCurrency(plan.priceCents / 100)}</p>
         </div>
         {selected && (
           <CheckCircle2 className="absolute top-2 right-2 size-4 text-primary" />
@@ -142,7 +142,7 @@ function PurchaseHistory({ purchases }: { purchases: Array<{
               <div className="flex flex-wrap items-center justify-between gap-2">
                 <div>
                   <p className="font-medium">{p.planName} ({p.durationDays} hari)</p>
-                  <p className="text-sm text-muted-foreground">{formatCurrency(p.priceCents)}</p>
+                  <p className="text-sm text-muted-foreground">{formatCurrency(p.priceCents / 100)}</p>
                 </div>
                 {statusBadge(p.status)}
               </div>

@@ -30,7 +30,7 @@ export async function FeaturedKamekos() {
           </p>
         </div>
 
-        <div className="grid gap-6 sm:grid-cols-2 lg:grid-cols-4">
+        <div className="grid grid-cols-4 gap-6">
           {list.map((k) => (
             <Card key={k.id} className="transition-shadow hover:shadow-xl hover:shadow-purple-200/30 border border-purple-100">
               <CardContent className="flex flex-col items-center gap-4 p-6 text-center">

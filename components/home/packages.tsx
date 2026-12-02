@@ -46,7 +46,7 @@ export async function Packages() {
           </p>
         </div>
 
-        <div className="grid gap-6 md:grid-cols-3">
+        <div className="grid grid-cols-3 gap-6">
           {shown.length === 0 ? (
             <p className="mt-4 text-center text-sm text-muted-foreground">
               Belum ada paket yang tersedia saat ini.

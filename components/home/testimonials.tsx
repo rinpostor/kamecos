@@ -43,7 +43,7 @@ export function Testimonials() {
           </p>
         </div>
 
-        <div className="grid gap-8 md:grid-cols-3">
+        <div className="grid grid-cols-3 gap-8">
           {testimonials.map((t) => (
             <div key={t.name} className="p-8 rounded-2xl border border-purple-100 bg-gradient-to-b from-white to-purple-50/30 relative overflow-hidden">
               {/* Decorative quote mark */}

@@ -211,21 +211,34 @@ async function CosplayerDashboardContent() {
   }
 
   // Fetch portfolio items for cosplayer
-  const portfolioResult = await supabase
+  let portfolioRows: Array<Record<string, unknown>> = [];
+  const pinnedResult = await supabase
     .from("cosplayer_portfolio_items")
-    .select("id, title, image_url, character_name, created_at")
+    .select("id, title, image_url, character_name, created_at, is_pinned")
     .eq("cosplayer_id", viewer.id)
+    .order("is_pinned", { ascending: false })
     .order("created_at", { ascending: false });
 
-  const portfolio: CosplayerDashboardPortfolioItem[] = (!portfolioResult.error && portfolioResult.data)
-    ? portfolioResult.data.map((item) => ({
-        id: item.id,
-        title: item.title,
-        image_url: item.image_url,
-        character_name: item.character_name,
-        created_at: item.created_at,
-      }))
-    : [];
+  if (pinnedResult.error) {
+    // Migrasi sematan belum diterapkan: pakai kolom lama.
+    const plainResult = await supabase
+      .from("cosplayer_portfolio_items")
+      .select("id, title, image_url, character_name, created_at")
+      .eq("cosplayer_id", viewer.id)
+      .order("created_at", { ascending: false });
+    portfolioRows = (plainResult.data ?? []) as Array<Record<string, unknown>>;
+  } else {
+    portfolioRows = (pinnedResult.data ?? []) as Array<Record<string, unknown>>;
+  }
+
+  const portfolio: CosplayerDashboardPortfolioItem[] = portfolioRows.map((row) => ({
+    id: String(row.id),
+    title: String(row.title),
+    image_url: String(row.image_url),
+    character_name: row.character_name ? String(row.character_name) : null,
+    created_at: String(row.created_at),
+    is_pinned: Boolean(row.is_pinned),
+  }));
 
   return (
     <CosplayerDashboard

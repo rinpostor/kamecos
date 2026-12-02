@@ -49,7 +49,7 @@ export function HowItWorks() {
           </p>
         </div>
 
-        <div className="grid gap-8 md:grid-cols-4">
+        <div className="grid grid-cols-4 gap-8">
           {steps.map((s, i) => {
             const colorClass = colorMap[s.color];
             return (

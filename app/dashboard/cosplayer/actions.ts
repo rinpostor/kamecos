@@ -592,6 +592,65 @@ export async function updateCosplayerPortfolioItem(
   return success("Item portofolio berhasil diperbarui.");
 }
 
+export async function toggleCosplayerPortfolioPin(
+  _previous: DashboardActionState,
+  formData: FormData,
+): Promise<DashboardActionState> {
+  const viewer = await requireAuth();
+  if (viewer.role !== "cosplayer") return failure("Aksi ini hanya tersedia untuk cosplayer.");
+
+  const portfolioId = readId(formData, "portfolioId");
+  if (!portfolioId) return failure("ID portofolio tidak valid.");
+
+  const admin = createAdminClient();
+  const { data: row, error: fetchError } = await admin
+    .from("cosplayer_portfolio_items")
+    .select("id, is_pinned")
+    .eq("id", portfolioId)
+    .eq("cosplayer_id", viewer.id)
+    .maybeSingle();
+
+  if (fetchError || !row) return failure("Item portofolio tidak ditemukan. Pastikan migrasi sematan sudah diterapkan.");
+
+  const nextPinned = !(row as { is_pinned?: boolean }).is_pinned;
+
+  if (nextPinned) {
+    const { error: unpinError } = await admin
+      .from("cosplayer_portfolio_items")
+      .update({ is_pinned: false, pinned_at: null })
+      .eq("cosplayer_id", viewer.id)
+      .eq("is_pinned", true);
+
+    if (unpinError) {
+      console.error("Gagal melepas sematan portofolio lain:", unpinError);
+      return failure("Sematan belum dapat diperbarui. Coba lagi.");
+    }
+  }
+
+  const { error } = await admin
+    .from("cosplayer_portfolio_items")
+    .update({
+      is_pinned: nextPinned,
+      pinned_at: nextPinned ? new Date().toISOString() : null,
+    })
+    .eq("id", portfolioId)
+    .eq("cosplayer_id", viewer.id);
+
+  if (error) {
+    console.error("Gagal memperbarui sematan portofolio:", error);
+    return failure("Sematan belum dapat diperbarui. Coba lagi.");
+  }
+
+  refreshDashboard();
+  revalidatePath("/");
+  revalidatePath(`/profil/cosplayer/${viewer.handle}`);
+  return success(
+    nextPinned
+      ? "Foto disematkan ke galeri beranda."
+      : "Sematan foto dilepas.",
+  );
+}
+
 export async function deleteCosplayerPortfolioItem(
   _previous: DashboardActionState,
   formData: FormData,

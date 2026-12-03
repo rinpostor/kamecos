@@ -23,7 +23,7 @@ export default function Home() {
         fallback={
           <section id="kameko" className="bg-muted/40 py-16 sm:py-20">
             <div className="mx-auto max-w-6xl px-4 sm:px-6">
-              <div className="mb-10 max-w-xl">
+              <div className="mb-10 text-center">
                 <h2 className="text-2xl font-bold tracking-tight sm:text-3xl">Fotografer Unggulan</h2>
                 <p className="mt-2 text-sm text-muted-foreground">Memuat fotografer&hellip;</p>
               </div>

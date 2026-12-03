@@ -18,7 +18,7 @@ export async function FeaturedKamekos() {
   return (
     <section id="kameko" className="py-20 sm:py-24 border-y border-border/60">
       <div className="mx-auto max-w-6xl px-4 sm:px-6">
-        <div className="mb-12 max-w-xl text-center">
+        <div className="mb-12 text-center">
           <div className="flex items-center justify-center gap-2 mb-4">
             <div className="h-10 w-10 rounded-full bg-gradient-to-r from-white to-blue-200 text-blue-900 border border-blue-200 flex items-center justify-center">
               <Camera className="h-5 w-5" />

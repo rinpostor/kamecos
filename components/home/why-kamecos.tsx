@@ -28,37 +28,36 @@ const features = [
 ];
 
 const colorMap: Record<string, string> = {
-  purple: "bg-purple-50 border-purple-200 text-purple-700",
-  blue: "bg-blue-50 border-blue-200 text-blue-700",
-  pink: "bg-pink-50 border-pink-200 text-pink-700",
-  amber: "bg-amber-50 border-amber-200 text-amber-700",
+  purple: "bg-purple-500/10 border-purple-400/30 text-purple-300",
+  blue: "bg-sky-500/10 border-sky-400/30 text-sky-300",
+  pink: "bg-pink-500/10 border-pink-400/30 text-pink-300",
+  amber: "bg-amber-500/10 border-amber-400/30 text-amber-300",
 };
 
 export function WhyKamecos() {
   return (
-    <section id="mengapa" className="py-20 sm:py-24">
+    <div className="py-20 sm:py-24">
       <div className="mx-auto max-w-6xl px-4">
         <div className="mb-12 text-center">
           <div className="flex items-center justify-center gap-2 mb-4">
-            <div className="h-10 w-10 rounded-full bg-gradient-to-r from-white to-blue-200 text-blue-900 border border-blue-200 flex items-center justify-center">
-              <span className="text-lg">💫</span>
+            <div className="text-white flex items-center justify-center">
             </div>
-            <h2 className="text-3xl font-bold tracking-tight">Mengapa Memilih Kamecos?</h2>
+            <h2 className="text-3xl font-bold tracking-tight">Mengapa Memilih Kamecos ?</h2>
           </div>
           <p className="text-muted-foreground">
             Platform yang dibuat khusus untuk komunitas cosplay dan kameko di Indonesia.
           </p>
         </div>
 
-        <div className="grid grid-cols-4 gap-8">
-          {features.map((f, i) => {
+        <div className="grid grid-cols-1 gap-8 sm:grid-cols-2 lg:grid-cols-4">
+          {features.map((f) => {
             const colorClass = colorMap[f.color];
             return (
               <div
                 key={f.title}
-                className={`p-8 rounded-2xl border ${colorClass} bg-white transition-all hover:shadow-lg hover:shadow-purple-50/50 hover:border-primary/50`}
+                className={`plx-rise p-8 rounded-2xl border ${colorClass} transition-all hover:shadow-lg hover:shadow-purple-900/30 hover:border-primary/50`}
               >
-                <div className="flex h-14 w-14 items-center justify-center rounded-2xl bg-white shadow-sm mb-6">
+                <div className="flex h-14 w-14 items-center justify-center rounded-2xl bg-white/10 border border-white/10 mb-6">
                   <f.icon className="h-6 w-6" aria-hidden="true" />
                 </div>
                 <h3 className="font-bold text-lg mb-3">{f.title}</h3>
@@ -70,6 +69,6 @@ export function WhyKamecos() {
           })}
         </div>
       </div>
-    </section>
+    </div>
   );
 }

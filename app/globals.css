@@ -131,3 +131,207 @@ body {
   touch-action: manipulation;
   -webkit-tap-highlight-color: transparent;
 }
+
+/*
+  ============================================================
+  PARALLAX SCROLLING (homepage)
+  Hook use-parallax.tsx menulis --p (progress scroll 0..1) dan
+  --vis (fade-in 0..1) pada tiap section. Class di bawah memakai
+  variable itu buat menggerakkan layer dengan kecepatan beda.
+  depth dikontrol lewat --depth per section.
+  ============================================================
+*/
+
+/* Layer yang bergeser mengikuti scroll, makin dalam makin jauh. */
+.plx-layer {
+  transform: translate3d(0, calc(var(--p) * var(--depth, 1) * 90px), 0);
+  will-change: transform;
+}
+/* Layer halus untuk aksen / dekorasi, bergerak lebih pelan. */
+.plx-drift {
+  transform: translate3d(0, calc(var(--p) * var(--depth, 1) * 34px), 0);
+  will-change: transform;
+}
+/* Teks / konten utama: naik pelan + fade saat masuk viewport. */
+.plx-rise {
+  transform: translate3d(0, calc((1 - var(--vis, 1)) * 30px), 0);
+  opacity: var(--vis, 1);
+  will-change: transform, opacity;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .plx-layer,
+  .plx-drift,
+  .plx-rise {
+    transform: none;
+    opacity: 1;
+    will-change: auto;
+  }
+}
+
+/*
+  ============================================================
+  TEMA GELAP NEON — hanya untuk homepage (.home-neon).
+  Dilempar lewat class ini supaya halaman lain tetap terang.
+  ============================================================
+*/
+
+.home-neon {
+  --background: #070b1f;
+  --foreground: #eef2ff;
+  --card: #0e1533;
+  --card-foreground: #eef2ff;
+  --muted-foreground: #9fb0e8;
+  --primary: #a78bfa;
+  --border: rgba(148, 130, 255, 0.28);
+  --page-background: linear-gradient(160deg, #070b1f 0%, #0a1030 55%, #120a2e 100%);
+  background: var(--page-background);
+  color: var(--foreground);
+}
+
+.home-neon section {
+  position: relative;
+}
+
+/* Glow neon dekoratif di atas dan bawah area homepage. */
+.home-neon::before,
+.home-neon::after {
+  content: "";
+  position: absolute;
+  left: 50%;
+  width: min(900px, 90vw);
+  height: min(900px, 90vw);
+  border-radius: 9999px;
+  pointer-events: none;
+  z-index: 0;
+  filter: blur(90px);
+  opacity: 0.32;
+}
+.home-neon::before {
+  top: -260px;
+  transform: translateX(-50%);
+  background: radial-gradient(circle, rgba(139, 92, 246, 0.55), transparent 65%);
+}
+.home-neon::after {
+  bottom: -260px;
+  transform: translateX(-50%);
+  background: radial-gradient(circle, rgba(56, 189, 248, 0.45), transparent 65%);
+}
+
+/* Pastikan konten homepage di atas glow. */
+.home-neon > * {
+  position: relative;
+  z-index: 1;
+}
+
+/* Border & kartu mengikuti tema neon. */
+.home-neon [class*="border-purple"],
+.home-neon [class*="border-blue"] {
+  border-color: rgba(148, 130, 255, 0.28);
+}
+.home-neon [class*="bg-purple-50"],
+.home-neon [class*="bg-blue-50"],
+.home-neon [class*="bg-purple-100"],
+.home-neon [class*="bg-blue-100"] {
+  background-color: rgba(30, 27, 75, 0.55);
+}
+.home-neon .bg-white {
+  background-color: rgba(14, 21, 51, 0.72);
+}
+.home-neon [class*="from-white"] {
+  --tw-gradient-from: rgba(14, 21, 51, 0.72);
+}
+.home-neon [class*="shadow-purple"] {
+  --tw-shadow-color: rgba(139, 92, 246, 0.35);
+}
+
+/* Hero pakai gambar full-bleed. */
+.home-neon .hero-bleed {
+  position: absolute;
+  inset: 0;
+}
+.home-neon .hero-veil {
+  position: absolute;
+  inset: 0;
+  background:
+    linear-gradient(180deg, rgba(7, 11, 31, 0.55) 0%, rgba(7, 11, 31, 0.78) 55%, rgba(7, 11, 31, 0.95) 100%);
+}
+
+/* Heading neon gradient. */
+.home-neon .neon-title {
+  background: linear-gradient(90deg, #c4b5fd, #7dd3fc 55%, #f0abfc);
+  -webkit-background-clip: text;
+  background-clip: text;
+  color: transparent;
+}
+
+/* Badge pill di atas gambar hero. */
+.home-neon .hero-chip {
+  position: absolute;
+  bottom: 0.5rem;
+  left: 0.5rem;
+  display: inline-flex;
+  align-items: center;
+  gap: 0.25rem;
+  border-radius: 9999px;
+  background: rgba(7, 11, 31, 0.7);
+  padding: 0.125rem 0.5rem;
+  font-size: 0.625rem;
+  font-weight: 600;
+  color: #c4b5fd;
+  border: 1px solid rgba(148, 130, 255, 0.4);
+}
+
+/* Kartu & badge di dalam homepage neon. */
+.home-neon .bg-secondary {
+  background-color: rgba(30, 27, 75, 0.6);
+  color: #eef2ff;
+  border-color: rgba(148, 130, 255, 0.35);
+}
+.home-neon [data-slot="card"] {
+  background-color: rgba(14, 21, 51, 0.78);
+  border-color: rgba(148, 130, 255, 0.28);
+}
+.home-neon .text-primary {
+  color: #a78bfa;
+}
+
+/* Teks di atas gambar galeri / paket tetap terbaca. */
+.home-neon figure figcaption,
+.home-neon figcaption {
+  background: linear-gradient(to top, rgba(7, 11, 31, 0.9), rgba(7, 11, 31, 0.4) 55%, transparent);
+}
+
+/*
+  Saat homepage neon aktif, body & header ikut gelap supaya overscroll
+  dan area di luar wrapper tidak menyisakan background terang.
+  :has() hanya didukung browser modern; fallback = body tetap terang,
+  wrapper .home-neon sendiri sudah gelap.
+*/
+body:has(.home-neon) {
+  --background: #070b1f;
+  --foreground: #eef2ff;
+  --card: #0e1533;
+  --card-foreground: #eef2ff;
+  --muted-foreground: #9fb0e8;
+  --primary: #a78bfa;
+  --primary-foreground: #070b1f;
+  --accent: rgba(139, 92, 246, 0.22);
+  --accent-foreground: #eef2ff;
+  --border: rgba(148, 130, 255, 0.28);
+  --page-background: linear-gradient(160deg, #070b1f 0%, #0a1030 55%, #120a2e 100%);
+  background: var(--page-background) fixed;
+  color: var(--foreground);
+}
+
+/* Header & footer mengikuti tema neon saat homepage tampil. */
+body:has(.home-neon) header {
+  background-color: rgba(7, 11, 31, 0.85);
+  border-color: rgba(148, 130, 255, 0.28);
+  backdrop-filter: blur(12px);
+}
+body:has(.home-neon) header [class*="bg-gradient-to-r"] {
+  background-image: linear-gradient(135deg, #a78bfa, #38bdf8);
+  color: #ffffff;
+  border-color: rgba(148, 130, 255, 0.45);
+}

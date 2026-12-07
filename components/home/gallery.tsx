@@ -17,11 +17,11 @@ export async function Gallery() {
   const items = await fetchFeaturedGallery(8);
 
   return (
-    <section id="galeri" className="py-20 sm:py-24">
+    <div className="py-20 sm:py-24">
       <div className="mx-auto max-w-6xl px-4">
         <div className="mb-12 text-center">
           <div className="flex items-center justify-center gap-2 mb-4">
-            <div className="h-10 w-10 rounded-full bg-gradient-to-r from-white to-blue-100 text-primary flex items-center justify-center">
+            <div className="h-10 w-10 rounded-full bg-gradient-to-r from-purple-500 to-blue-500 text-white flex items-center justify-center">
               <span className="text-lg">📸</span>
             </div>
             <h2 className="text-3xl font-bold tracking-tight">Galeri Hasil Foto Cosplay</h2>
@@ -33,17 +33,17 @@ export async function Gallery() {
         </div>
 
         {items.length === 0 ? (
-          <div className="rounded-2xl border-2 border-dashed border-purple-200 p-12 text-center bg-purple-50">
+          <div className="rounded-2xl border-2 border-dashed border-purple-400/40 p-12 text-center bg-purple-500/10">
             <p className="text-sm text-muted-foreground">
               Belum ada item galeri yang tersedia saat ini.
             </p>
           </div>
         ) : (
-          <div className="grid grid-cols-4 gap-6">
+          <div className="grid grid-cols-1 gap-6 sm:grid-cols-2 lg:grid-cols-4">
             {items.map((g: GalleryItem, i) => (
               <figure
                 key={g.id}
-                className={`relative aspect-[3/4] overflow-hidden rounded-2xl border border-purple-100 ${borderGradients[i % borderGradients.length]} transition-all hover:border-primary/50 hover:shadow-lg hover:shadow-purple-100/50`}
+                className={`plx-rise relative aspect-[3/4] overflow-hidden rounded-2xl border border-purple-400/30 ${borderGradients[i % borderGradients.length]} transition-all hover:border-primary/50 hover:shadow-lg hover:shadow-purple-900/30`}
               >
                 {g.imageUrl ? (
                   <img
@@ -54,7 +54,7 @@ export async function Gallery() {
                   />
                 ) : null}
                 <div className="absolute inset-0 bg-black/40 opacity-0 transition-opacity hover:opacity-100 flex items-center justify-center">
-                  <div className="flex h-10 w-10 items-center justify-center rounded-full bg-white/90 text-purple-600 shadow-lg">
+                  <div className="flex h-10 w-10 items-center justify-center rounded-full bg-purple-500/20 border border-purple-400/40 text-purple-300 shadow-lg">
                     <span className="text-sm">🔍</span>
                   </div>
                 </div>
@@ -78,6 +78,6 @@ export async function Gallery() {
           </div>
         )}
       </div>
-    </section>
+    </div>
   );
 }

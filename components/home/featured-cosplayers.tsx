@@ -20,12 +20,11 @@ export async function FeaturedCosplayers() {
   const list = await getFeaturedCosplayers(4);
 
   return (
-    <section id="cosplayer" className="py-20 sm:py-24">
+    <div className="py-20 sm:py-24">
       <div className="mx-auto max-w-6xl px-4">
         <div className="mb-12 text-center">
           <div className="flex items-center justify-center gap-2 mb-4">
-            <div className="h-10 w-10 rounded-full bg-gradient-to-r from-white to-blue-100 text-primary flex items-center justify-center">
-              <span className="text-lg">🎭</span>
+            <div className="text-white flex items-center justify-center">
             </div>
             <h2 className="text-3xl font-bold tracking-tight">Cosplayer Unggulan</h2>
           </div>
@@ -41,11 +40,11 @@ export async function FeaturedCosplayers() {
             </p>
           </div>
         ) : (
-          <div className="grid grid-cols-4 gap-6">
+          <div className="grid grid-cols-1 gap-6 sm:grid-cols-2 lg:grid-cols-4">
             {list.map((c, i) => (
               <Card
                 key={c.id}
-                className="overflow-hidden py-0 border border-purple-100 hover:border-primary/50 transition-all hover:shadow-lg hover:shadow-purple-100/50"
+                className="plx-rise overflow-hidden py-0 border border-purple-400/30 hover:border-primary/50 transition-all hover:shadow-lg hover:shadow-purple-900/30"
               >
                 <div
                   className={`flex h-36 items-center justify-center bg-gradient-to-br text-4xl font-bold text-white sm:h-40 ${c.avatarUrl ? "" : coverGradients[i % coverGradients.length]} relative overflow-hidden`}
@@ -75,10 +74,10 @@ export async function FeaturedCosplayers() {
                     {c.handle} · {c.city}
                   </p>
                   <div className="mt-4 flex flex-wrap gap-2">
-                    <Badge variant="secondary" className="bg-purple-50 border-purple-200 text-purple-700">
+                    <Badge variant="secondary" className="bg-purple-500/15 border-purple-400/30 text-purple-200">
                       {c.genre}
                     </Badge>
-                    <Badge variant="outline" className="text-xs border-purple-200 text-purple-600">
+                    <Badge variant="outline" className="text-xs border-purple-400/30 text-purple-300">
                       Cosplayer
                     </Badge>
                   </div>
@@ -88,6 +87,6 @@ export async function FeaturedCosplayers() {
           </div>
         )}
       </div>
-    </section>
+    </div>
   );
 }

@@ -8,9 +8,9 @@ import { createClient } from "@/lib/supabase/server";
 import { formatRupiah } from "@/lib/format";
 
 const PACKAGE_IMAGES: Record<string, string> = {
-  "Quick Session": "/images/paket-quick-session.jpg",
-  "Private One": "/images/paket-private-one.jpg",
-  "Private Duo": "/images/paket-private-duo.jpg",
+  "Quick Session": "/images/paket-quick-session-neon.webp",
+  "Private One": "/images/paket-private-one-neon.webp",
+  "Private Duo": "/images/paket-private-duo-neon.webp",
 };
 
 export async function Packages() {
@@ -37,7 +37,7 @@ export async function Packages() {
       : [];
 
   return (
-    <section id="paket" className="py-16 sm:py-20">
+    <div className="py-16 sm:py-20">
       <div className="mx-auto max-w-6xl px-4">
         <div className="mb-12 text-center">
           <h2 className="text-3xl font-bold tracking-tight">Paket & Harga</h2>
@@ -46,7 +46,7 @@ export async function Packages() {
           </p>
         </div>
 
-        <div className="grid grid-cols-3 gap-6">
+        <div className="grid grid-cols-1 gap-6 md:grid-cols-3">
           {shown.length === 0 ? (
             <p className="mt-4 text-center text-sm text-muted-foreground">
               Belum ada paket yang tersedia saat ini.
@@ -54,16 +54,18 @@ export async function Packages() {
           ) : (
             <>
               {shown.map((p) => (
-                <Card key={p.name} className="flex flex-col h-full border rounded-2xl shadow-sm overflow-hidden transition-all hover:shadow-md">
+                <Card key={p.name} className="plx-rise flex flex-col h-full border border-purple-400/30 rounded-2xl shadow-sm overflow-hidden transition-all hover:shadow-lg hover:shadow-purple-900/30">
                   <div className="relative h-56 overflow-hidden bg-muted">
-                    <Image
-                      fill
-                      sizes="(max-width: 768px) 100vw, 33vw"
-                      src={PACKAGE_IMAGES[p.name] ?? "/images/paket-quick-session.jpg"}
-                      alt={`Ilustrasi ${p.name}`}
-                      className="object-cover"
-                      priority={shown.indexOf(p) === 0}
-                    />
+                    <div className="plx-layer absolute inset-0 -top-6 -bottom-6" style={{ ["--depth" as string]: 0.4 }}>
+                      <Image
+                        fill
+                        sizes="(max-width: 768px) 100vw, 33vw"
+                        src={PACKAGE_IMAGES[p.name] ?? "/images/paket-quick-session-neon.webp"}
+                        alt={`Ilustrasi ${p.name}`}
+                        className="object-cover"
+                        priority={shown.indexOf(p) === 0}
+                      />
+                    </div>
                     <Badge variant="secondary" className="absolute left-4 top-4 z-10">
                       {p.name}
                     </Badge>
@@ -76,7 +78,7 @@ export async function Packages() {
                     <ul className="space-y-2">
                       {p.features.map((f) => (
                         <li key={f} className="flex items-start gap-2">
-                          <Check className="size-4 text-green-600 shrink-0 mt-0.5" />
+                          <Check className="size-4 text-emerald-400 shrink-0 mt-0.5" />
                           <span className="text-sm">{f}</span>
                         </li>
                       ))}
@@ -96,6 +98,6 @@ export async function Packages() {
           <strong>Community Project</strong> — hubungi admin.
         </p>
       </div>
-    </section>
+    </div>
   );
 }

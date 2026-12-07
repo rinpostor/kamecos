@@ -1,6 +1,6 @@
 import { Search, CalendarCheck, ImageDown, MessageSquare } from "lucide-react";
 
-import { Card, CardContent } from "@/components/ui/card";
+import { Card } from "@/components/ui/card";
 
 const steps = [
   {
@@ -30,15 +30,15 @@ const steps = [
 ];
 
 const colorMap: Record<string, string> = {
-  purple: "bg-purple-100 text-purple-600 border-purple-200",
-  blue: "bg-blue-100 text-blue-600 border-blue-200",
-  pink: "bg-pink-100 text-pink-600 border-pink-200",
-  indigo: "bg-indigo-100 text-indigo-600 border-indigo-200",
+  purple: "bg-purple-500/20 text-purple-300 border-purple-400/40",
+  blue: "bg-blue-500/20 text-blue-300 border-blue-400/40",
+  pink: "bg-pink-500/20 text-pink-300 border-pink-400/40",
+  indigo: "bg-indigo-500/20 text-indigo-300 border-indigo-400/40",
 };
 
 export function HowItWorks() {
   return (
-    <section id="cara-kerja" className="py-20 sm:py-24 border-b border-purple-100">
+    <div className="py-20 sm:py-24">
       <div className="mx-auto max-w-6xl px-4">
         <div className="mb-12 text-center">
           <h2 className="text-3xl font-bold tracking-tight md:text-4xl">
@@ -49,16 +49,16 @@ export function HowItWorks() {
           </p>
         </div>
 
-        <div className="grid grid-cols-4 gap-8">
+        <div className="grid grid-cols-1 gap-8 sm:grid-cols-2 lg:grid-cols-4">
           {steps.map((s, i) => {
             const colorClass = colorMap[s.color];
             return (
-              <Card key={s.title} className={`p-8 rounded-2xl border ${colorClass} bg-white flex flex-col items-center text-center hover:shadow-lg hover:shadow-purple-50/50 transition-all`}>
+              <Card key={s.title} className="plx-rise relative p-8 rounded-2xl border border-purple-400/30 bg-white flex flex-col items-center text-center hover:shadow-lg hover:shadow-purple-900/30 transition-all">
+                <div className="absolute -top-3 left-1/2 -translate-x-1/2 h-6 w-6 rounded-full bg-gradient-to-r from-purple-500 to-blue-500 text-white border border-purple-300/50 flex items-center justify-center text-xs font-bold">
+                  {i + 1}
+                </div>
                 <div className={`flex h-12 w-12 items-center justify-center rounded-xl ${colorClass} mb-6`}>
                   <s.icon className="h-5 w-5" aria-hidden="true" />
-                </div>
-                <div className="absolute -top-3 left-1/2 -translate-x-1/2 h-6 w-6 rounded-full bg-gradient-to-r from-white to-blue-200 text-blue-900 border border-blue-200 flex items-center justify-center text-xs font-bold">
-                  {i + 1}
                 </div>
                 <h3 className="font-bold text-lg mb-3">{s.title}</h3>
                 <p className="text-sm text-muted-foreground leading-relaxed">
@@ -69,6 +69,6 @@ export function HowItWorks() {
           })}
         </div>
       </div>
-    </section>
+    </div>
   );
 }

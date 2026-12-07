@@ -21,7 +21,7 @@ export async function SiteHeader() {
       <div className="mx-auto flex h-16 max-w-6xl items-center justify-between px-4 sm:px-6">
         {/* Brand */}
         <Link href="/" className="flex items-center gap-2 font-semibold tracking-tight">
-          <span className="flex size-8 items-center justify-center rounded-lg bg-gradient-to-r from-white to-blue-200 text-blue-900 border border-blue-200">
+          <span className="flex size-8 items-center justify-center rounded-lg bg-gradient-to-br from-primary to-violet-400 text-primary-foreground border border-primary/40">
             <Camera className="size-4" aria-hidden="true" />
           </span>
           <span className="text-lg">Kamecos</span>

@@ -49,7 +49,7 @@ export function MobileNav({ isAuthed = false, role, displayName }: MobileNavProp
           <button
             type="button"
             aria-label="Tutup menu overlay"
-            className="fixed inset-0 top-[4rem] z-[99] bg-black/10"
+            className="fixed inset-0 top-[4rem] z-[99] bg-black/40"
             onClick={(e) => {
               e.preventDefault();
               e.stopPropagation();
@@ -60,7 +60,7 @@ export function MobileNav({ isAuthed = false, role, displayName }: MobileNavProp
           <nav
             id="mobile-nav-panel"
             aria-label="Navigasi mobile"
-            className="fixed inset-x-0 top-[4rem] z-[100] border-b bg-white shadow-sm"
+            className="fixed inset-x-0 top-[4rem] z-[100] border-b bg-card shadow-sm"
           >
             <div className="mx-auto flex max-w-6xl flex-col px-4 py-3">
               <ul className="flex flex-col">

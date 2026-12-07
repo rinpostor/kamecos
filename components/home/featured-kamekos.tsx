@@ -20,7 +20,7 @@ export async function FeaturedKamekos() {
       <div className="mx-auto max-w-6xl px-4 sm:px-6">
         <div className="mb-12 text-center">
           <div className="flex items-center justify-center gap-2 mb-4">
-            <div className="h-10 w-10 rounded-full bg-gradient-to-r from-purple-500 to-blue-500 text-white border border-purple-400/40 flex items-center justify-center">
+            <div className="h-10 w-10 rounded-full bg-gradient-to-r from-pink-400 to-violet-400 text-white border border-pink-300/40 flex items-center justify-center">
               <Camera className="h-5 w-5" />
             </div>
             <h2 className="text-3xl font-bold tracking-tight">Fotografer Unggulan</h2>
@@ -32,7 +32,7 @@ export async function FeaturedKamekos() {
 
         <div className="grid grid-cols-1 gap-6 sm:grid-cols-2 lg:grid-cols-4">
           {list.map((k) => (
-            <Card key={k.id} className="plx-rise transition-shadow hover:shadow-xl hover:shadow-purple-900/30 border border-purple-400/30">
+            <Card key={k.id} className="plx-rise transition-shadow hover:shadow-xl hover:shadow-black/40 border border-pink-300/30">
               <CardContent className="flex flex-col items-center gap-4 p-6 text-center">
                 <div className="relative">
                   <Avatar className="size-20 text-xl">
@@ -46,7 +46,7 @@ export async function FeaturedKamekos() {
                     </AvatarFallback>
                   </Avatar>
                   {k.verified && (
-                    <div className="absolute bottom-0 right-0 h-8 w-8 bg-white rounded-full flex items-center justify-center shadow-sm border-2 border-white">
+                    <div className="absolute bottom-0 right-0 h-8 w-8 bg-card rounded-full flex items-center justify-center shadow-sm border-2 border-border">
                       <BadgeCheck className="size-4 text-primary" aria-label="Terverifikasi" />
                     </div>
                   )}
@@ -64,7 +64,7 @@ export async function FeaturedKamekos() {
 
                 <div className="flex flex-wrap justify-center gap-2">
                   {k.styles.slice(0, 2).map((s) => (
-                    <Badge key={s} variant="outline" className="text-[11px] border-purple-400/40 text-purple-300">
+                    <Badge key={s} variant="outline" className="text-[11px] border-pink-300/40 text-pink-200">
                       {s}
                     </Badge>
                   ))}
@@ -84,10 +84,10 @@ export async function FeaturedKamekos() {
                 ) : null}
 
                 <div className="mt-4 grid w-full gap-2">
-                  <Button asChild size="sm" className="w-full bg-gradient-to-r from-purple-500 to-blue-500 text-white hover:from-purple-400 hover:to-blue-400 shadow-lg shadow-purple-500/20">
+                  <Button asChild size="sm" className="w-full bg-gradient-to-r from-pink-400 to-violet-400 text-white hover:from-pink-300 hover:to-violet-300 shadow-lg shadow-pink-500/20">
                     <Link href={`/profil/kameko/${k.id}`}>Lihat profil</Link>
                   </Button>
-                  <Button asChild size="sm" variant="outline" className="w-full border-purple-400/40 text-purple-200 hover:border-purple-300 hover:bg-purple-500/10">
+                  <Button asChild size="sm" variant="outline" className="w-full border-pink-300/40 text-pink-100 hover:border-purple-300 hover:bg-pink-500/10">
                     <Link href={`/booking/kameko/${k.id}`}>Booking</Link>
                   </Button>
                 </div>

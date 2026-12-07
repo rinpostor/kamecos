@@ -5,14 +5,14 @@ import { initials } from "@/lib/format";
 import { getFeaturedCosplayers } from "@/lib/data";
 
 const coverGradients = [
-  "from-fuchsia-400 to-purple-500",
-  "from-sky-400 to-indigo-500",
+  "from-fuchsia-400 to-violet-500",
+  "from-sky-400 to-violet-500",
   "from-rose-400 to-red-500",
   "from-emerald-400 to-teal-500",
   "from-amber-400 to-orange-500",
-  "from-violet-400 to-purple-600",
-  "from-cyan-400 to-blue-500",
-  "from-pink-400 to-fuchsia-500",
+  "from-violet-400 to-violet-500",
+  "from-cyan-400 to-violet-400",
+  "from-pink-400 to-pink-400",
 ];
 
 export async function FeaturedCosplayers() {
@@ -34,7 +34,7 @@ export async function FeaturedCosplayers() {
         </div>
 
         {list.length === 0 ? (
-          <div className="rounded-2xl border-2 border-dashed border-purple-200 p-12 text-center bg-purple-50">
+          <div className="rounded-2xl border-2 border-dashed border-pink-300/40 p-12 text-center bg-pink-500/10">
             <p className="text-sm text-muted-foreground">
               Belum ada cosplayer yang tersedia saat ini.
             </p>
@@ -44,14 +44,14 @@ export async function FeaturedCosplayers() {
             {list.map((c, i) => (
               <Card
                 key={c.id}
-                className="plx-rise overflow-hidden py-0 border border-purple-400/30 hover:border-primary/50 transition-all hover:shadow-lg hover:shadow-purple-900/30"
+                className="plx-rise overflow-hidden py-0 border border-pink-300/30 hover:border-primary/50 transition-all hover:shadow-lg hover:shadow-black/40"
               >
                 <div
                   className={`flex h-36 items-center justify-center bg-gradient-to-br text-4xl font-bold text-white sm:h-40 ${c.avatarUrl ? "" : coverGradients[i % coverGradients.length]} relative overflow-hidden`}
                 >
                   {/* Decorative star accent */}
                   <div className="absolute top-4 right-4 h-6 w-6 bg-yellow-400 rounded-full flex items-center justify-center animate-bounce">
-                    <span className="text-[10px] text-black font-bold">✨</span>
+                    <span className="text-[10px] text-[#241133] font-bold">✨</span>
                   </div>
                   {c.avatarUrl ? (
                     // eslint-disable-next-line @next/next/no-img-element
@@ -74,10 +74,10 @@ export async function FeaturedCosplayers() {
                     {c.handle} · {c.city}
                   </p>
                   <div className="mt-4 flex flex-wrap gap-2">
-                    <Badge variant="secondary" className="bg-purple-500/15 border-purple-400/30 text-purple-200">
+                    <Badge variant="secondary" className="bg-pink-500/15 border-pink-300/30 text-pink-100">
                       {c.genre}
                     </Badge>
-                    <Badge variant="outline" className="text-xs border-purple-400/30 text-purple-300">
+                    <Badge variant="outline" className="text-xs border-pink-300/30 text-pink-200">
                       Cosplayer
                     </Badge>
                   </div>

@@ -28,7 +28,7 @@ const features = [
 ];
 
 const colorMap: Record<string, string> = {
-  purple: "bg-purple-500/10 border-purple-400/30 text-purple-300",
+  purple: "bg-pink-500/10 border-pink-300/30 text-pink-200",
   blue: "bg-sky-500/10 border-sky-400/30 text-sky-300",
   pink: "bg-pink-500/10 border-pink-400/30 text-pink-300",
   amber: "bg-amber-500/10 border-amber-400/30 text-amber-300",
@@ -55,7 +55,7 @@ export function WhyKamecos() {
             return (
               <div
                 key={f.title}
-                className={`plx-rise p-8 rounded-2xl border ${colorClass} transition-all hover:shadow-lg hover:shadow-purple-900/30 hover:border-primary/50`}
+                className={`plx-rise p-8 rounded-2xl border ${colorClass} transition-all hover:shadow-lg hover:shadow-black/40 hover:border-primary/50`}
               >
                 <div className="flex h-14 w-14 items-center justify-center rounded-2xl bg-white/10 border border-white/10 mb-6">
                   <f.icon className="h-6 w-6" aria-hidden="true" />

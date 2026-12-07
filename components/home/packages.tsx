@@ -8,9 +8,9 @@ import { createClient } from "@/lib/supabase/server";
 import { formatRupiah } from "@/lib/format";
 
 const PACKAGE_IMAGES: Record<string, string> = {
-  "Quick Session": "/images/paket-quick-session-neon.webp",
-  "Private One": "/images/paket-private-one-neon.webp",
-  "Private Duo": "/images/paket-private-duo-neon.webp",
+  "Quick Session": "/images/paket-quick-session.webp",
+  "Private One": "/images/paket-private-one.webp",
+  "Private Duo": "/images/paket-private-duo.webp",
 };
 
 export async function Packages() {
@@ -54,13 +54,13 @@ export async function Packages() {
           ) : (
             <>
               {shown.map((p) => (
-                <Card key={p.name} className="plx-rise flex flex-col h-full border border-purple-400/30 rounded-2xl shadow-sm overflow-hidden transition-all hover:shadow-lg hover:shadow-purple-900/30">
+                <Card key={p.name} className="plx-rise flex flex-col h-full border border-pink-300/30 rounded-2xl shadow-sm overflow-hidden transition-all hover:shadow-lg hover:shadow-black/40">
                   <div className="relative h-56 overflow-hidden bg-muted">
                     <div className="plx-layer absolute inset-0 -top-6 -bottom-6" style={{ ["--depth" as string]: 0.4 }}>
                       <Image
                         fill
                         sizes="(max-width: 768px) 100vw, 33vw"
-                        src={PACKAGE_IMAGES[p.name] ?? "/images/paket-quick-session-neon.webp"}
+                        src={PACKAGE_IMAGES[p.name] ?? "/images/paket-quick-session.webp"}
                         alt={`Ilustrasi ${p.name}`}
                         className="object-cover"
                         priority={shown.indexOf(p) === 0}

@@ -13,66 +13,66 @@
 
 @custom-variant dark (&:is(.dark *));
 
+/*
+  Tema: "anime twilight" — senja sakura. Basis indigo/plum gelap,
+  aksen pink sakura + ungu wisteria + amber lentera.
+  Dipakai di SEMUA halaman (satu tema, tidak ada halaman terang).
+*/
 :root {
   --radius: 0.625rem;
 
-  --background: oklch(1 0 0);
-  --foreground: oklch(0.145 0 0);
-  --card: oklch(1 0 0);
-  --card-foreground: oklch(0.145 0 0);
-  --popover: oklch(1 0 0);
-  --popover-foreground: oklch(0.145 0 0);
-  --primary: oklch(0.789 0.104 230.317);
-  --primary-foreground: oklch(0.279 0.041 260.031);
-  --secondary: oklch(0.97 0 0);
-  --secondary-foreground: oklch(0.205 0 0);
-  --muted: oklch(0.97 0 0);
-  --muted-foreground: oklch(0.556 0 0);
-  --accent: oklch(0.97 0 0);
-  --accent-foreground: oklch(0.205 0 0);
-  --destructive: oklch(0.577 0.245 27.325);
-  --destructive-foreground: oklch(0.985 0 0);
-  --border: oklch(0.922 0 0);
-  --input: oklch(0.922 0 0);
-  --ring: oklch(0.708 0 0);
+  --background: #120d24;
+  --foreground: #f6f0ff;
+  --card: #1b1436;
+  --card-foreground: #f6f0ff;
+  --popover: #1b1436;
+  --popover-foreground: #f6f0ff;
+  --primary: #f2a6c8;
+  --primary-foreground: #241133;
+  --secondary: #2a1d4d;
+  --secondary-foreground: #f6f0ff;
+  --muted: #241a45;
+  --muted-foreground: #c2b3e6;
+  --accent: #35245c;
+  --accent-foreground: #f6f0ff;
+  --destructive: #f87171;
+  --destructive-foreground: #241133;
+  --border: rgba(196, 168, 255, 0.22);
+  --input: rgba(196, 168, 255, 0.3);
+  --ring: rgba(242, 166, 200, 0.55);
 
-  --page-background: linear-gradient(
-    120deg,
-    #9cc1f9 0%,
-    #ffffff 34%,
-    #ffffff 68%,
-    #a6e4bd 100%
-  );
+  --page-background:
+    radial-gradient(58% 42% at 12% -4%, rgba(242, 166, 200, 0.2), transparent 70%),
+    radial-gradient(52% 40% at 88% 4%, rgba(251, 191, 36, 0.13), transparent 70%),
+    linear-gradient(165deg, #120d24 0%, #1a1136 46%, #2a1546 100%);
 }
 
+/* Tidak ada mode terang: .dark sengaja identik dengan :root. */
 .dark {
-  --background: oklch(0.145 0 0);
-  --foreground: oklch(0.985 0 0);
-  --card: oklch(0.205 0 0);
-  --card-foreground: oklch(0.985 0 0);
-  --popover: oklch(0.205 0 0);
-  --popover-foreground: oklch(0.985 0 0);
-  --primary: oklch(0.922 0 0);
-  --primary-foreground: oklch(0.205 0 0);
-  --secondary: oklch(0.269 0 0);
-  --secondary-foreground: oklch(0.985 0 0);
-  --muted: oklch(0.269 0 0);
-  --muted-foreground: oklch(0.708 0 0);
-  --accent: oklch(0.269 0 0);
-  --accent-foreground: oklch(0.985 0 0);
-  --destructive: oklch(0.704 0.191 22.216);
-  --destructive-foreground: oklch(0.637 0.237 25.331);
-  --border: oklch(1 0 0 / 10%);
-  --input: oklch(1 0 0 / 15%);
-  --ring: oklch(0.556 0 0);
+  --background: #120d24;
+  --foreground: #f6f0ff;
+  --card: #1b1436;
+  --card-foreground: #f6f0ff;
+  --popover: #1b1436;
+  --popover-foreground: #f6f0ff;
+  --primary: #f2a6c8;
+  --primary-foreground: #241133;
+  --secondary: #2a1d4d;
+  --secondary-foreground: #f6f0ff;
+  --muted: #241a45;
+  --muted-foreground: #c2b3e6;
+  --accent: #35245c;
+  --accent-foreground: #f6f0ff;
+  --destructive: #f87171;
+  --destructive-foreground: #241133;
+  --border: rgba(196, 168, 255, 0.22);
+  --input: rgba(196, 168, 255, 0.3);
+  --ring: rgba(242, 166, 200, 0.55);
 
-  --page-background: linear-gradient(
-    120deg,
-    #1d4a7a 0%,
-    #101827 34%,
-    #101827 68%,
-    #1d5a3a 100%
-  );
+  --page-background:
+    radial-gradient(58% 42% at 12% -4%, rgba(242, 166, 200, 0.2), transparent 70%),
+    radial-gradient(52% 40% at 88% 4%, rgba(251, 191, 36, 0.13), transparent 70%),
+    linear-gradient(165deg, #120d24 0%, #1a1136 46%, #2a1546 100%);
 }
 
 /*
@@ -120,9 +120,7 @@
 }
 
 /*
-  Latar seluruh halaman: biru -> putih -> hijau.
-  Diterapkan di html dan body supaya tidak tertutup background-color
-  dari layer lain. Area putih tetap dominan supaya teks mudah dibaca.
+  Latar seluruh halaman: senja indigo -> plum dengan glow sakura & lentera.
 */
 html,
 body {
@@ -171,102 +169,210 @@ body {
 
 /*
   ============================================================
-  TEMA GELAP NEON — hanya untuk homepage (.home-neon).
-  Dilempar lewat class ini supaya halaman lain tetap terang.
+  DEKORASI GLOBAL — glow sakura & lentera di belakang konten.
+  Satu tema untuk semua halaman, jadi tidak perlu scope khusus.
+  ============================================================
+*/
+body::before,
+body::after {
+  content: "";
+  position: fixed;
+  border-radius: 9999px;
+  pointer-events: none;
+  z-index: -1;
+  filter: blur(90px);
+  opacity: 0.3;
+}
+body::before {
+  top: -280px;
+  left: -120px;
+  width: min(760px, 80vw);
+  height: min(760px, 80vw);
+  background: radial-gradient(circle, rgba(242, 166, 200, 0.5), transparent 65%);
+}
+body::after {
+  right: -140px;
+  bottom: -300px;
+  width: min(820px, 85vw);
+  height: min(820px, 85vw);
+  background: radial-gradient(circle, rgba(251, 191, 36, 0.34), transparent 65%);
+}
+
+/* Header mengikuti tema senja. */
+header {
+  background-color: rgba(18, 13, 36, 0.82);
+  border-color: rgba(196, 168, 255, 0.2);
+  backdrop-filter: blur(12px);
+}
+
+/* Panel mobile juga gelap. */
+#mobile-nav-panel {
+  background-color: rgba(27, 20, 54, 0.98);
+  border-color: rgba(196, 168, 255, 0.22);
+}
+
+/*
+  ============================================================
+  PENYESUAIAN KOMPONEN LAMA
+  Banyak komponen masih memakai class terang hardcode (bg-white,
+  from-white, to-blue-200, text-blue-900, bg-*-50, border-*-200).
+  Alih-alih mengedit ratusan baris, class itu dipetakan ulang di
+  sini ke palet senja. Selector attribute dipakai supaya varian
+  seperti "from-white/90" atau "border-blue-200" ikut kena.
   ============================================================
 */
 
-.home-neon {
-  --background: #070b1f;
-  --foreground: #eef2ff;
-  --card: #0e1533;
-  --card-foreground: #eef2ff;
-  --muted-foreground: #9fb0e8;
-  --primary: #a78bfa;
-  --border: rgba(148, 130, 255, 0.28);
-  --page-background: linear-gradient(160deg, #070b1f 0%, #0a1030 55%, #120a2e 100%);
-  background: var(--page-background);
-  color: var(--foreground);
+/* Permukaan terang -> permukaan kartu gelap. */
+[class*="bg-white"]:not([class*="bg-white/"]) {
+  background-color: rgba(27, 20, 54, 0.78);
+}
+[class*="bg-white/"] {
+  background-color: rgba(27, 20, 54, 0.6);
+}
+[class*="bg-slate-100"],
+[class*="bg-muted"] {
+  background-color: rgba(196, 168, 255, 0.14);
 }
 
-.home-neon section {
-  position: relative;
+/* Gradien putih/biru -> gradien wisteria/sakura. */
+[class*="from-white"] {
+  --tw-gradient-from: rgba(242, 166, 200, 0.9);
+}
+[class*="from-blue-50"],
+[class*="from-blue-100"] {
+  --tw-gradient-from: rgba(242, 166, 200, 0.85);
+}
+[class*="to-blue-50"],
+[class*="to-blue-100"] {
+  --tw-gradient-to: rgba(167, 139, 250, 0.85);
+}
+[class*="to-blue-200"],
+[class*="to-blue-300"] {
+  --tw-gradient-to: rgba(139, 92, 246, 0.9);
 }
 
-/* Glow neon dekoratif di atas dan bawah area homepage. */
-.home-neon::before,
-.home-neon::after {
-  content: "";
-  position: absolute;
-  left: 50%;
-  width: min(900px, 90vw);
-  height: min(900px, 90vw);
-  border-radius: 9999px;
-  pointer-events: none;
-  z-index: 0;
-  filter: blur(90px);
-  opacity: 0.32;
+/* Teks biru tua -> teks gelap di atas tombol pink. */
+[class*="text-blue-900"],
+[class*="text-blue-800"],
+[class*="text-blue-700"] {
+  color: #2a1236;
 }
-.home-neon::before {
-  top: -260px;
-  transform: translateX(-50%);
-  background: radial-gradient(circle, rgba(139, 92, 246, 0.55), transparent 65%);
+/* Abu tua dipakai sebagai teks status di atas permukaan gelap. */
+[class*="text-slate-700"] {
+  color: #e9e0ff;
 }
-.home-neon::after {
-  bottom: -260px;
-  transform: translateX(-50%);
-  background: radial-gradient(circle, rgba(56, 189, 248, 0.45), transparent 65%);
+[class*="text-blue-600"],
+[class*="text-blue-500"] {
+  color: #f2a6c8;
 }
 
-/* Pastikan konten homepage di atas glow. */
-.home-neon > * {
-  position: relative;
-  z-index: 1;
+/* Border biru muda -> border wisteria transparan. */
+[class*="border-blue-200"],
+[class*="border-blue-300"],
+[class*="border-blue-400"],
+[class*="border-purple-200"],
+[class*="border-purple-300"],
+[class*="border-purple-400"],
+[class*="border-pink-400"] {
+  border-color: rgba(196, 168, 255, 0.32);
 }
 
-/* Border & kartu mengikuti tema neon. */
-.home-neon [class*="border-purple"],
-.home-neon [class*="border-blue"] {
-  border-color: rgba(148, 130, 255, 0.28);
+/* Latar pastel status -> versi transparan di atas gelap. */
+[class*="bg-blue-50"],
+[class*="bg-blue-100"],
+[class*="bg-blue-200"],
+[class*="bg-blue-300"],
+[class*="bg-purple-50"],
+[class*="bg-purple-100"],
+[class*="bg-indigo-50"] {
+  background-color: rgba(139, 92, 246, 0.16);
 }
-.home-neon [class*="bg-purple-50"],
-.home-neon [class*="bg-blue-50"],
-.home-neon [class*="bg-purple-100"],
-.home-neon [class*="bg-blue-100"] {
-  background-color: rgba(30, 27, 75, 0.55);
+[class*="bg-amber-50"],
+[class*="bg-amber-100"],
+[class*="bg-yellow-50"] {
+  background-color: rgba(251, 191, 36, 0.14);
 }
-.home-neon .bg-white {
-  background-color: rgba(14, 21, 51, 0.72);
+[class*="bg-emerald-50"],
+[class*="bg-emerald-100"],
+[class*="bg-green-50"] {
+  background-color: rgba(52, 211, 153, 0.14);
 }
-.home-neon [class*="from-white"] {
-  --tw-gradient-from: rgba(14, 21, 51, 0.72);
-}
-.home-neon [class*="shadow-purple"] {
-  --tw-shadow-color: rgba(139, 92, 246, 0.35);
+[class*="bg-red-50"],
+[class*="bg-rose-50"] {
+  background-color: rgba(248, 113, 113, 0.14);
 }
 
-/* Hero pakai gambar full-bleed. */
-.home-neon .hero-bleed {
+/* Teks status: versi lebih terang supaya terbaca di latar gelap. */
+[class*="text-amber-700"],
+[class*="text-amber-800"],
+[class*="text-amber-900"] {
+  color: #fcd34d;
+}
+[class*="text-emerald-700"],
+[class*="text-emerald-600"],
+[class*="text-green-600"],
+[class*="text-green-700"],
+[class*="text-green-800"] {
+  color: #6ee7b7;
+}
+[class*="text-red-600"],
+[class*="text-red-700"] {
+  color: #fca5a5;
+}
+
+/* Shadow ungu tetap, tapi lebih lembut di atas gelap. */
+[class*="shadow-purple"] {
+  --tw-shadow-color: rgba(139, 92, 246, 0.4);
+}
+
+/* QRIS harus tetap putih: pembaca QR butuh kontras tinggi. */
+.qris-plate,
+.qris-plate[class*="bg-white"] {
+  background-color: #ffffff !important;
+}
+
+/* Kartu & badge mengikuti permukaan tema. */
+[data-slot="card"] {
+  background-color: rgba(27, 20, 54, 0.8);
+  border-color: rgba(196, 168, 255, 0.22);
+}
+
+/* Caption di atas gambar tetap terbaca. */
+figure figcaption,
+figcaption {
+  background: linear-gradient(to top, rgba(18, 13, 36, 0.92), rgba(18, 13, 36, 0.4) 55%, transparent);
+}
+
+/*
+  ============================================================
+  HERO HOMEPAGE
+  ============================================================
+*/
+.hero-bleed {
   position: absolute;
   inset: 0;
 }
-.home-neon .hero-veil {
+.hero-veil {
   position: absolute;
   inset: 0;
-  background:
-    linear-gradient(180deg, rgba(7, 11, 31, 0.55) 0%, rgba(7, 11, 31, 0.78) 55%, rgba(7, 11, 31, 0.95) 100%);
+  background: linear-gradient(
+    180deg,
+    rgba(18, 13, 36, 0.5) 0%,
+    rgba(18, 13, 36, 0.72) 55%,
+    rgba(18, 13, 36, 0.95) 100%
+  );
 }
 
-/* Heading neon gradient. */
-.home-neon .neon-title {
-  background: linear-gradient(90deg, #c4b5fd, #7dd3fc 55%, #f0abfc);
+/* Heading gradien sakura -> wisteria -> lentera. */
+.sakura-title {
+  background: linear-gradient(90deg, #fbcfe8, #f2a6c8 40%, #fcd34d 100%);
   -webkit-background-clip: text;
   background-clip: text;
   color: transparent;
 }
 
 /* Badge pill di atas gambar hero. */
-.home-neon .hero-chip {
+.hero-chip {
   position: absolute;
   bottom: 0.5rem;
   left: 0.5rem;
@@ -274,64 +380,10 @@ body {
   align-items: center;
   gap: 0.25rem;
   border-radius: 9999px;
-  background: rgba(7, 11, 31, 0.7);
+  background: rgba(18, 13, 36, 0.72);
   padding: 0.125rem 0.5rem;
   font-size: 0.625rem;
   font-weight: 600;
-  color: #c4b5fd;
-  border: 1px solid rgba(148, 130, 255, 0.4);
-}
-
-/* Kartu & badge di dalam homepage neon. */
-.home-neon .bg-secondary {
-  background-color: rgba(30, 27, 75, 0.6);
-  color: #eef2ff;
-  border-color: rgba(148, 130, 255, 0.35);
-}
-.home-neon [data-slot="card"] {
-  background-color: rgba(14, 21, 51, 0.78);
-  border-color: rgba(148, 130, 255, 0.28);
-}
-.home-neon .text-primary {
-  color: #a78bfa;
-}
-
-/* Teks di atas gambar galeri / paket tetap terbaca. */
-.home-neon figure figcaption,
-.home-neon figcaption {
-  background: linear-gradient(to top, rgba(7, 11, 31, 0.9), rgba(7, 11, 31, 0.4) 55%, transparent);
-}
-
-/*
-  Saat homepage neon aktif, body & header ikut gelap supaya overscroll
-  dan area di luar wrapper tidak menyisakan background terang.
-  :has() hanya didukung browser modern; fallback = body tetap terang,
-  wrapper .home-neon sendiri sudah gelap.
-*/
-body:has(.home-neon) {
-  --background: #070b1f;
-  --foreground: #eef2ff;
-  --card: #0e1533;
-  --card-foreground: #eef2ff;
-  --muted-foreground: #9fb0e8;
-  --primary: #a78bfa;
-  --primary-foreground: #070b1f;
-  --accent: rgba(139, 92, 246, 0.22);
-  --accent-foreground: #eef2ff;
-  --border: rgba(148, 130, 255, 0.28);
-  --page-background: linear-gradient(160deg, #070b1f 0%, #0a1030 55%, #120a2e 100%);
-  background: var(--page-background) fixed;
-  color: var(--foreground);
-}
-
-/* Header & footer mengikuti tema neon saat homepage tampil. */
-body:has(.home-neon) header {
-  background-color: rgba(7, 11, 31, 0.85);
-  border-color: rgba(148, 130, 255, 0.28);
-  backdrop-filter: blur(12px);
-}
-body:has(.home-neon) header [class*="bg-gradient-to-r"] {
-  background-image: linear-gradient(135deg, #a78bfa, #38bdf8);
-  color: #ffffff;
-  border-color: rgba(148, 130, 255, 0.45);
+  color: #fbcfe8;
+  border: 1px solid rgba(242, 166, 200, 0.45);
 }

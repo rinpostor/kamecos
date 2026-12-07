@@ -30,10 +30,10 @@ const steps = [
 ];
 
 const colorMap: Record<string, string> = {
-  purple: "bg-purple-500/20 text-purple-300 border-purple-400/40",
-  blue: "bg-blue-500/20 text-blue-300 border-blue-400/40",
+  purple: "bg-pink-500/20 text-pink-200 border-pink-300/40",
+  blue: "bg-violet-500/20 text-violet-300 border-violet-400/40",
   pink: "bg-pink-500/20 text-pink-300 border-pink-400/40",
-  indigo: "bg-indigo-500/20 text-indigo-300 border-indigo-400/40",
+  indigo: "bg-violet-500/20 text-violet-300 border-violet-400/40",
 };
 
 export function HowItWorks() {
@@ -53,8 +53,8 @@ export function HowItWorks() {
           {steps.map((s, i) => {
             const colorClass = colorMap[s.color];
             return (
-              <Card key={s.title} className="plx-rise relative p-8 rounded-2xl border border-purple-400/30 bg-white flex flex-col items-center text-center hover:shadow-lg hover:shadow-purple-900/30 transition-all">
-                <div className="absolute -top-3 left-1/2 -translate-x-1/2 h-6 w-6 rounded-full bg-gradient-to-r from-purple-500 to-blue-500 text-white border border-purple-300/50 flex items-center justify-center text-xs font-bold">
+              <Card key={s.title} className="plx-rise relative p-8 rounded-2xl border border-pink-300/30 bg-card/60 backdrop-blur-sm flex flex-col items-center text-center hover:shadow-lg hover:shadow-black/40 transition-all">
+                <div className="absolute -top-3 left-1/2 -translate-x-1/2 h-6 w-6 rounded-full bg-gradient-to-r from-pink-400 to-violet-400 text-white border border-pink-200/50 flex items-center justify-center text-xs font-bold">
                   {i + 1}
                 </div>
                 <div className={`flex h-12 w-12 items-center justify-center rounded-xl ${colorClass} mb-6`}>

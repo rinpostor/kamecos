@@ -76,7 +76,7 @@ export async function QrisPayment({
           {/* QR Code */}
           <div className="flex flex-col items-center gap-4 rounded-lg border p-4 sm:flex-row sm:items-start">
             <div
-              className="shrink-0 rounded-md border bg-white p-2"
+              className="shrink-0 rounded-md border border-border bg-white p-2 qris-plate"
               dangerouslySetInnerHTML={{ __html: svg }}
               aria-label={`QRIS Static untuk pembayaran ${formatRupiah(amount)}`}
               role="img"

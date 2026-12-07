@@ -6,10 +6,10 @@ import type { GalleryItem } from "@/lib/seed";
 const borderGradients = [
   "border-t-4 border-purple-400",
   "border-t-4 border-pink-400",
-  "border-t-4 border-blue-400",
+  "border-t-4 border-violet-400",
   "border-t-4 border-emerald-400",
   "border-t-4 border-amber-400",
-  "border-t-4 border-fuchsia-400",
+  "border-t-4 border-pink-400",
 ];
 
 export async function Gallery() {
@@ -21,7 +21,7 @@ export async function Gallery() {
       <div className="mx-auto max-w-6xl px-4">
         <div className="mb-12 text-center">
           <div className="flex items-center justify-center gap-2 mb-4">
-            <div className="h-10 w-10 rounded-full bg-gradient-to-r from-purple-500 to-blue-500 text-white flex items-center justify-center">
+            <div className="h-10 w-10 rounded-full bg-gradient-to-r from-pink-400 to-violet-400 text-white flex items-center justify-center">
               <span className="text-lg">📸</span>
             </div>
             <h2 className="text-3xl font-bold tracking-tight">Galeri Hasil Foto Cosplay</h2>
@@ -33,7 +33,7 @@ export async function Gallery() {
         </div>
 
         {items.length === 0 ? (
-          <div className="rounded-2xl border-2 border-dashed border-purple-400/40 p-12 text-center bg-purple-500/10">
+          <div className="rounded-2xl border-2 border-dashed border-pink-300/40 p-12 text-center bg-pink-500/10">
             <p className="text-sm text-muted-foreground">
               Belum ada item galeri yang tersedia saat ini.
             </p>
@@ -43,7 +43,7 @@ export async function Gallery() {
             {items.map((g: GalleryItem, i) => (
               <figure
                 key={g.id}
-                className={`plx-rise relative aspect-[3/4] overflow-hidden rounded-2xl border border-purple-400/30 ${borderGradients[i % borderGradients.length]} transition-all hover:border-primary/50 hover:shadow-lg hover:shadow-purple-900/30`}
+                className={`plx-rise relative aspect-[3/4] overflow-hidden rounded-2xl border border-pink-300/30 ${borderGradients[i % borderGradients.length]} transition-all hover:border-primary/50 hover:shadow-lg hover:shadow-black/40`}
               >
                 {g.imageUrl ? (
                   <img
@@ -54,7 +54,7 @@ export async function Gallery() {
                   />
                 ) : null}
                 <div className="absolute inset-0 bg-black/40 opacity-0 transition-opacity hover:opacity-100 flex items-center justify-center">
-                  <div className="flex h-10 w-10 items-center justify-center rounded-full bg-purple-500/20 border border-purple-400/40 text-purple-300 shadow-lg">
+                  <div className="flex h-10 w-10 items-center justify-center rounded-full bg-pink-500/20 border border-pink-300/40 text-pink-200 shadow-lg">
                     <span className="text-sm">🔍</span>
                   </div>
                 </div>

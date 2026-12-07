@@ -12,7 +12,7 @@ import { Parallax } from "@/components/home/use-parallax";
 
 export default function Home() {
   return (
-    <div className="home-neon overflow-x-clip">
+    <div className="overflow-x-clip">
       <Hero />
       <Parallax depth={0.6} id="mengapa" className="overflow-hidden">
         <WhyKamecos />

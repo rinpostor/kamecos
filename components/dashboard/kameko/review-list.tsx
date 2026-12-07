@@ -126,7 +126,7 @@ export function ReviewList({ reviews }: ReviewListProps) {
                   {formatDateId(review.created_at)}
                 </p>
                 {review.reply ? (
-                  <div className="rounded-lg border border-primary/20 bg-gradient-to-r from-white to-blue-50 p-3">
+                  <div className="rounded-lg border border-primary/20 bg-gradient-to-r from-secondary to-muted p-3">
                     <p className="text-sm text-primary font-medium mb-1">
                       Balasan Anda:
                     </p>

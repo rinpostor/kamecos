@@ -50,7 +50,7 @@ export function Testimonials() {
               <div className="absolute top-0 right-0 h-20 w-20 bg-pink-500/20 rounded-bl-2xl opacity-60" />
               
               <div className="flex items-center gap-3 mb-6">
-                <div className="flex h-10 w-10 items-center justify-center rounded-full bg-gradient-to-br from-pink-400 to-violet-400 text-white font-bold">
+                <div className="flex h-10 w-10 items-center justify-center rounded-full bg-gradient-to-br from-pink-400 to-violet-400 text-primary-foreground font-bold">
                   {t.name.charAt(0)}
                 </div>
                 <div>

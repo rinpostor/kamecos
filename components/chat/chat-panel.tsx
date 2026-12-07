@@ -205,7 +205,7 @@ export function ChatPanel({
                 <div
                   className={`max-w-[80%] rounded-lg px-3 py-2 text-sm ${
                     m.sender_id === myId
-                      ? "bg-gradient-to-r from-white to-blue-200 text-blue-900 border border-blue-200 rounded-tr-none"
+                      ? "bg-gradient-to-r from-secondary to-accent text-foreground border border-blue-200 rounded-tr-none"
                       : "bg-muted text-foreground rounded-tl-none"
                   }`}
                 >

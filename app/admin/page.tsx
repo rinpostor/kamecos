@@ -126,7 +126,7 @@ async function AdminContent({ searchParams }: { searchParams: SearchParams }) {
                 className={cn(
                   "flex min-h-11 items-center justify-center rounded-md border px-4 text-sm font-medium transition-colors focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ring sm:min-w-28",
                   activeTab === tab.id
-                    ? "border-blue-300 bg-gradient-to-r from-white to-blue-200 text-blue-900"
+                    ? "border-blue-300 bg-gradient-to-r from-secondary to-accent text-foreground"
                     : "bg-background hover:bg-accent hover:text-accent-foreground"
                 )}
               >
@@ -142,7 +142,7 @@ async function AdminContent({ searchParams }: { searchParams: SearchParams }) {
           role={tone === "error" ? "alert" : "status"}
           className={cn(
             "mt-5 rounded-md border px-4 py-3 text-sm leading-relaxed",
-            tone === "error" ? "border-destructive/40 bg-destructive/10 text-destructive" : "border-blue-200 bg-gradient-to-r from-white to-blue-50 text-blue-900"
+            tone === "error" ? "border-destructive/40 bg-destructive/10 text-destructive" : "border-blue-200 bg-gradient-to-r from-secondary to-muted text-foreground"
           )}
         >
           {message}

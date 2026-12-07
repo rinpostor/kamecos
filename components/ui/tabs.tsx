@@ -59,7 +59,7 @@ const TabsTrigger = React.forwardRef<HTMLButtonElement, TabsTriggerProps>(
         data-value={value}
         onClick={() => onValueChange(value)}
         className={cn(
-          "inline-flex items-center justify-center whitespace-nowrap rounded-sm px-3 py-1.5 text-sm font-medium transition-all focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ring disabled:pointer-events-none disabled:opacity-50",
+          "inline-flex items-center justify-center whitespace-nowrap rounded-sm px-3 py-1.5 text-sm font-medium transition-all max-sm:min-h-11 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ring disabled:pointer-events-none disabled:opacity-50",
           isActive
             ? "bg-background text-foreground shadow-sm"
             : "hover:bg-accent hover:text-accent-foreground",
@@ -82,6 +82,7 @@ const TabsContent = React.forwardRef<HTMLDivElement, React.ComponentProps<"div">
       <div
         ref={ref}
         role="tabpanel"
+        id={`tabs-content-${value}`}
         aria-labelledby={`tabs-trigger-${value}`}
         hidden={!isActive}
         className={cn(

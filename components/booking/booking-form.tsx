@@ -176,7 +176,7 @@ export function BookingForm({
                 className={cn(
                   "flex cursor-pointer items-start gap-3 rounded-xl border p-4 transition-colors",
                   packageId === opt.value
-                    ? "border-primary bg-gradient-to-r from-white to-blue-50"
+                    ? "border-primary bg-gradient-to-r from-secondary to-muted"
                     : "hover:border-primary/40"
                 )}
               >
@@ -234,7 +234,7 @@ export function BookingForm({
                       className={cn(
                         "rounded-lg border px-3 py-2 text-left text-xs transition-colors",
                         availabilityId === slot.id
-                          ? "border-primary bg-gradient-to-r from-white to-blue-50"
+                          ? "border-primary bg-gradient-to-r from-secondary to-muted"
                           : "hover:border-primary/40"
                       )}
                     >
@@ -333,7 +333,7 @@ export function BookingForm({
           </CardHeader>
           <CardContent className="space-y-3">
             <input type="hidden" name="paymentMethod" value="qris" />
-            <div className="flex items-start gap-3 rounded-xl border border-primary bg-gradient-to-r from-white to-blue-50 p-4">
+            <div className="flex items-start gap-3 rounded-xl border border-primary bg-gradient-to-r from-secondary to-muted p-4">
               <QrCode className="mt-0.5 size-5 shrink-0 text-primary" />
               <div>
                 <p className="font-medium">QRIS Dinamis</p>

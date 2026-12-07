@@ -545,7 +545,7 @@ export function CosplayLabPanel({
               aria-selected={isActive}
               className={`-mb-px border-b-2 px-3 py-2 text-sm font-medium transition-colors ${
                 isActive
-                  ? "border-blue-300 text-blue-900 bg-gradient-to-r from-white to-blue-50"
+                  ? "border-blue-300 text-foreground bg-gradient-to-r from-secondary to-muted"
                   : "border-transparent text-muted-foreground hover:text-foreground hover:bg-muted"
               }`}
             >

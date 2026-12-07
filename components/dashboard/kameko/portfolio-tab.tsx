@@ -136,7 +136,7 @@ function AddPortfolioForm({
             name="image"
             accept="image/*"
             required
-            className="block w-full text-sm text-muted-foreground file:mr-3 file:py-2 file:rounded-md file:border-0 file:text-sm file:font-semibold file:bg-gradient-to-r file:from-white file:to-blue-200 file:text-blue-900 file:border file:border-blue-200 hover:file:from-blue-50 hover:file:to-blue-300"
+            className="block w-full text-sm text-muted-foreground file:mr-3 file:py-2 file:rounded-md file:border-0 file:text-sm file:font-semibold file:bg-gradient-to-r file:from-secondary file:to-accent file:text-foreground file:border file:border-blue-200 hover:file:from-secondary hover:file:to-accent"
           />
         </div>
         {message && (

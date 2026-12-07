@@ -599,8 +599,8 @@ function CosplayerPaymentsTab({
         </Button>
       </div>
 
-      <div className="rounded-lg border overflow-hidden">
-        <table className="w-full text-sm">
+      <div className="rounded-lg border overflow-x-auto" role="region" aria-label="Daftar pembayaran" tabIndex={0}>
+        <table className="w-full min-w-[640px] text-sm">
           <thead className="bg-muted/50">
             <tr>
               <th className="text-left p-3 font-medium">Tanggal</th>
@@ -763,8 +763,8 @@ function KamekoWalletTab({
         </Button>
       </div>
 
-      <div className="rounded-lg border overflow-hidden">
-        <table className="w-full text-sm">
+      <div className="rounded-lg border overflow-x-auto" role="region" aria-label="Daftar transaksi wallet" tabIndex={0}>
+        <table className="w-full min-w-[640px] text-sm">
           <thead className="bg-muted/50">
             <tr>
               <th className="text-left p-3 font-medium">Tanggal</th>
@@ -986,13 +986,13 @@ function AdminTransactionsTab({
           description="Tidak ada transaksi yang cocok dengan filter Anda."
         />
       ) : (
-        <div className="rounded-lg border overflow-hidden">
+        <div className="rounded-lg border overflow-x-auto" role="region" aria-label="Daftar semua transaksi" tabIndex={0}>
           <div className="flex flex-col gap-3 sm:flex-row sm:items-center sm:justify-between p-3 border-b bg-muted/50">
             <p className="text-sm text-muted-foreground">
               Menampilkan {filteredTransactions.length} dari {allTransactions.length} transaksi
             </p>
           </div>
-          <table className="w-full text-sm">
+          <table className="w-full min-w-[640px] text-sm">
             <thead className="bg-muted/50">
               <tr>
                 <th className="text-left p-3 font-medium">Tanggal</th>

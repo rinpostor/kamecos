@@ -85,7 +85,7 @@ export function Hero() {
           <Button
             size="lg"
             asChild
-            className="w-full bg-gradient-to-r from-pink-400 to-violet-400 text-white shadow-lg shadow-pink-500/25 hover:from-pink-300 hover:to-violet-300 sm:w-auto"
+            className="w-full bg-gradient-to-r from-pink-400 to-violet-400 text-primary-foreground shadow-lg shadow-pink-500/25 hover:from-pink-300 hover:to-violet-300 sm:w-auto"
           >
             <a href="#kameko">
               <Camera className="mr-2 h-4 w-4" /> Jelajahi Fotografer Cosplay

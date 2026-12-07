@@ -98,7 +98,7 @@ export function KamekoDashboard({
     <div className="mx-auto w-full max-w-6xl px-4 py-8 sm:px-6 sm:py-10">
       <div className="mb-8 flex flex-col sm:flex-row sm:items-center sm:justify-between gap-4">
         <div className="flex items-center gap-3">
-          <div className="flex size-10 shrink-0 items-center justify-center rounded-lg bg-gradient-to-r from-white to-blue-100 text-primary">
+          <div className="flex size-10 shrink-0 items-center justify-center rounded-lg bg-gradient-to-r from-secondary to-muted text-primary">
             <LayoutGrid className="size-5" aria-hidden="true" />
           </div>
           <div>
@@ -130,7 +130,7 @@ export function KamekoDashboard({
               className={cn(
                 "flex items-center gap-2 rounded-md border px-3 py-2 text-sm font-medium transition-colors",
                 isActive
-                  ? "border-primary bg-gradient-to-r from-white to-blue-200 text-blue-900 border border-blue-200 shadow-sm"
+                  ? "border-primary bg-gradient-to-r from-secondary to-accent text-foreground border border-blue-200 shadow-sm"
                   : "border-transparent text-muted-foreground hover:text-foreground hover:border-border hover:bg-muted sm:border-b sm:border-transparent sm:border-b-2 sm:px-4 sm:py-3 sm:rounded-none"
               )}
             >

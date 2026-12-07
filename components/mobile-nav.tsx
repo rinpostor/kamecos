@@ -28,7 +28,7 @@ export function MobileNav({ isAuthed = false, role, displayName }: MobileNavProp
     <div className="md:hidden relative z-[100]">
       <button
         type="button"
-        className="relative z-[101] p-2 rounded-md text-muted-foreground hover:text-foreground transition-colors focus:outline-none"
+        className="relative z-[101] flex size-11 items-center justify-center rounded-md text-muted-foreground hover:text-foreground transition-colors focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ring"
         aria-label={open ? "Tutup menu" : "Buka menu"}
         aria-expanded={open}
         aria-controls="mobile-nav-panel"

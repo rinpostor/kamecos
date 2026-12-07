@@ -387,3 +387,20 @@ figcaption {
   color: #fbcfe8;
   border: 1px solid rgba(242, 166, 200, 0.45);
 }
+
+/* Keep the page dark when a fixed background is not painted, such as in captures. */
+html,
+body {
+  background-color: var(--background);
+}
+
+@media (prefers-reduced-motion: reduce) {
+  *,
+  *::before,
+  *::after {
+    animation-duration: 0.01ms !important;
+    animation-iteration-count: 1 !important;
+    scroll-behavior: auto !important;
+    transition-duration: 0.01ms !important;
+  }
+}

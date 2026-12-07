@@ -134,7 +134,7 @@ export function GalleryViewer({ items, isLoading = false, bookingId }: GalleryVi
           </div>
           <div className="h-2 bg-muted rounded-full overflow-hidden">
             <div
-              className="h-full bg-gradient-to-r from-white to-blue-200 transition-all duration-300"
+              className="h-full bg-primary transition-all duration-300"
               style={{ width: `${(zipProgress.current / zipProgress.total) * 100}%` }}
             />
           </div>
@@ -265,7 +265,7 @@ function GalleryItemCard({
           </div>
         )}
         {item.is_edited && (
-          <span className="absolute top-2 right-2 rounded-full bg-blue-200/90 px-2 py-0.5 text-[10px] font-medium text-blue-900">
+          <span className="absolute top-2 right-2 rounded-full border border-border bg-card px-2 py-0.5 text-[10px] font-medium text-foreground">
             Diedit
           </span>
         )}

@@ -84,7 +84,7 @@ export async function FeaturedKamekos() {
                 ) : null}
 
                 <div className="mt-4 grid w-full gap-2">
-                  <Button asChild size="sm" className="w-full bg-gradient-to-r from-pink-400 to-violet-400 text-white hover:from-pink-300 hover:to-violet-300 shadow-lg shadow-pink-500/20">
+                  <Button asChild size="sm" className="w-full bg-gradient-to-r from-pink-400 to-violet-400 text-primary-foreground hover:from-pink-300 hover:to-violet-300 shadow-lg shadow-pink-500/20">
                     <Link href={`/profil/kameko/${k.id}`}>Lihat profil</Link>
                   </Button>
                   <Button asChild size="sm" variant="outline" className="w-full border-pink-300/40 text-pink-100 hover:border-purple-300 hover:bg-pink-500/10">

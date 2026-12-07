@@ -38,7 +38,7 @@ function StyleOption({ style, isSelected, onSelect }: StyleOptionProps) {
       onClick={onSelect}
       className={`relative group rounded-2xl border-2 p-4 transition-all cursor-pointer ${
         isSelected
-          ? "border-blue-300 bg-gradient-to-r from-white to-blue-50 ring-2 ring-blue-200/30"
+          ? "border-blue-300 bg-gradient-to-r from-secondary to-muted ring-2 ring-blue-200/30"
           : "border-border hover:border-blue-200 bg-background"
       }`}
       aria-pressed={isSelected}
@@ -125,7 +125,7 @@ function UploadArea({ previewUrl, onFileSelect, onRemove, isGenerating }: Upload
   return (
     <div
       className={`relative rounded-2xl border-2 border-dashed transition-all ${
-        isDragOver ? "border-blue-300 bg-gradient-to-br from-white to-blue-50" : "border-border hover:border-blue-200"
+        isDragOver ? "border-blue-300 bg-gradient-to-br from-secondary to-muted" : "border-border hover:border-blue-200"
       }`}
       onDrop={handleDrop}
       onDragOver={handleDragOver}
@@ -148,7 +148,7 @@ function UploadArea({ previewUrl, onFileSelect, onRemove, isGenerating }: Upload
         />
         <div className="flex flex-col items-center gap-4">
           <div className={`w-16 h-16 rounded-full flex items-center justify-center transition-colors border ${
-            isDragOver ? "bg-gradient-to-r from-white to-blue-200 text-blue-900 border-blue-200" : "bg-muted text-muted-foreground border-transparent"
+            isDragOver ? "bg-gradient-to-r from-secondary to-accent text-foreground border-blue-200" : "bg-muted text-muted-foreground border-transparent"
           }`}>
             <Camera className="size-8" />
           </div>
@@ -221,10 +221,10 @@ function StylePicker({ styles, selectedStyle, onSelect, credits }: StylePickerPr
       </div>
 
       {selectedStyle && (
-        <div className="rounded-xl border border-blue-200 bg-gradient-to-r from-white to-blue-50 p-4">
+        <div className="rounded-xl border border-blue-200 bg-gradient-to-r from-secondary to-muted p-4">
           <div className="flex items-center justify-between">
             <div className="flex items-center gap-3">
-              <div className="bg-gradient-to-r from-white to-blue-200 text-blue-900 rounded-lg p-3 border border-blue-200">
+              <div className="bg-gradient-to-r from-secondary to-accent text-foreground rounded-lg p-3 border border-blue-200">
                 <Sparkles className="size-6" />
               </div>
               <div>
@@ -286,7 +286,7 @@ function GuideSection() {
         <div className="space-y-4">
           {GUIDE_STEPS.map((step) => (
             <div key={step.number} className="flex gap-4">
-              <div className="flex-shrink-0 w-10 h-10 rounded-full bg-gradient-to-r from-white to-blue-200 border border-blue-200 flex items-center justify-center text-blue-900 font-bold text-lg">
+              <div className="flex-shrink-0 w-10 h-10 rounded-full bg-gradient-to-r from-secondary to-accent border border-blue-200 flex items-center justify-center text-foreground font-bold text-lg">
                 {step.number}
               </div>
               <div className="flex-1">
@@ -304,8 +304,8 @@ function GuideSection() {
           <div className="flex items-start gap-3">
             <Info className="size-5 text-blue-600 mt-0.5 shrink-0" />
             <div>
-              <h4 className="font-medium text-blue-800">Tips Foto Terbaik</h4>
-              <ul className="text-sm text-blue-700 mt-2 space-y-1 list-disc list-inside">
+              <h4 className="font-medium text-foreground">Tips Foto Terbaik</h4>
+              <ul className="text-sm text-foreground mt-2 space-y-1 list-disc list-inside">
                 <li>Gunakan foto wajah frontal/tegak, bukan miring</li>
                 <li>Pencahayaan terang & merata (hindari bayangan keras)</li>
                 <li>Background polos/bersih (dinding putih, kain polos)</li>
@@ -479,7 +479,7 @@ function GenerateForm({
             <Button
               type="button"
               variant="outline"
-              className="w-full py-3 text-lg font-semibold border-blue-200 text-blue-900 bg-gradient-to-r from-white to-blue-200 hover:from-blue-50 hover:to-blue-300"
+              className="w-full py-3 text-lg font-semibold border-blue-200 text-foreground bg-gradient-to-r from-secondary to-accent hover:from-secondary hover:to-accent"
               onClick={onClaimFreeTrial}
               disabled={freeTrialLoading}
             >

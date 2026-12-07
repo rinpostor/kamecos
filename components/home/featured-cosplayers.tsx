@@ -50,7 +50,7 @@ export async function FeaturedCosplayers() {
                   className={`flex h-36 items-center justify-center bg-gradient-to-br text-4xl font-bold text-white sm:h-40 ${c.avatarUrl ? "" : coverGradients[i % coverGradients.length]} relative overflow-hidden`}
                 >
                   {/* Decorative star accent */}
-                  <div className="absolute top-4 right-4 h-6 w-6 bg-yellow-400 rounded-full flex items-center justify-center animate-bounce">
+                  <div className="absolute top-4 right-4 h-6 w-6 bg-yellow-400 rounded-full flex items-center justify-center animate-bounce motion-reduce:animate-none">
                     <span className="text-[10px] text-[#241133] font-bold">✨</span>
                   </div>
                   {c.avatarUrl ? (

@@ -46,6 +46,7 @@ export async function Gallery() {
                 className={`plx-rise relative aspect-[3/4] overflow-hidden rounded-2xl border border-pink-300/30 ${borderGradients[i % borderGradients.length]} transition-all hover:border-primary/50 hover:shadow-lg hover:shadow-black/40`}
               >
                 {g.imageUrl ? (
+                  // eslint-disable-next-line @next/next/no-img-element -- URL dinamis (signed/blob), next/image tidak dipakai
                   <img
                     src={g.imageUrl}
                     alt={g.title}

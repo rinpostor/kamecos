@@ -6,7 +6,6 @@ import {
   Calendar,
   CalendarDays,
   CheckCircle2,
-  Clock,
   Crown,
   FileText,
   LayoutGrid,
@@ -844,16 +843,6 @@ function GaleriHasil({
  * COSPLAYER PROMOSI TAB
  * ==========================================
  */
-function formatDate(value: string | null) {
-  if (!value) return "-";
-  const d = new Date(value);
-  if (Number.isNaN(d.getTime())) return "-";
-  return new Intl.DateTimeFormat("id-ID", {
-    day: "numeric",
-    month: "long",
-    year: "numeric",
-  }).format(d);
-}
 
 function formatRelativeDate(value: string | null) {
   if (!value) return "-";

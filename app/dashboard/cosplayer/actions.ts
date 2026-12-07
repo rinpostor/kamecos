@@ -993,7 +993,6 @@ export async function getMyCosplayerPromotionPurchases(): Promise<Array<{
 
   return (data ?? []).map((p) => {
     const plan = p.cosplayer_promotion_plans as { name: string } | { name: string }[] | null;
-    const planName = Array.isArray(plan) ? plan[0]?.name : plan?.name;
     return {
       id: p.id,
       planName: (() => { const n = Array.isArray(plan) ? plan[0]?.name : plan?.name; return n ?? "Unknown"; })(),

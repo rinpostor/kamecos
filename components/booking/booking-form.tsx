@@ -73,7 +73,6 @@ export function BookingForm({
   const [startTime, setStartTime] = useState("10:00");
   const [availabilityId, setAvailabilityId] = useState("");
   const [brief, setBrief] = useState("");
-  const [paymentMethod, setPaymentMethod] = useState("qris");
   const [result, setResult] = useState<BookingFormState | null>(null);
 
   const freeSlots = useMemo(() => slots.filter((s) => !s.isBooked), [slots]);

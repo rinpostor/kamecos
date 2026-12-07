@@ -6,13 +6,7 @@ import { redirect } from "next/navigation";
 import { requireAuth } from "@/lib/auth/guards";
 import { createAdminClient } from "@/lib/supabase/admin";
 import { createClient } from "@/lib/supabase/server";
-import {
-  type CosplayStyle,
-  type GenerationRequest,
-  type GenerationErrorCode,
-} from "@/lib/cosplay-gen/types";
-import { getActiveProvider } from "@/lib/cosplay-gen/registry";
-import { createGenerationJob } from "@/lib/cosplay-gen/job-helpers";
+import { type CosplayStyle } from "@/lib/cosplay-gen/types";
 
 export type CosplayLabActionState = {
   ok: boolean;
@@ -77,7 +71,6 @@ export async function createCosplayGeneration(
 ): Promise<void> {
   const user = await requireAuth();
   const admin = createAdminClient();
-  const supabase = await createClient();
 
   const styleId = formData.get("styleId") as string;
   const file = formData.get("image") as File | null;

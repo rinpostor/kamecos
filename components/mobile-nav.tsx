@@ -5,7 +5,6 @@ import Link from "next/link";
 import { LogIn, LogOut, Menu, User, UserPlus, X } from "lucide-react";
 
 import { Button } from "@/components/ui/button";
-import { cn } from "@/lib/utils";
 import { dashboardPathForRole } from "@/lib/auth/roles";
 
 type MobileNavProps = {

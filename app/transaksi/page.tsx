@@ -279,22 +279,6 @@ type CosplayerBookingRow = {
   package: PackageInfo;
 };
 
-type AdminBookingRow = {
-  id: string;
-  cosplayer_id: string;
-  kameko_id: string;
-  package_id: string;
-  slot_date: string;
-  start_time: string | null;
-  end_time: string | null;
-  total_amount: number;
-  service_fee: number;
-  status: string;
-  created_at: string;
-  cosplayer: CosplayerProfile;
-  kameko: KamekoProfile;
-  package: PackageInfo;
-};
 
 // ============================================================
 // DATA FETCHING

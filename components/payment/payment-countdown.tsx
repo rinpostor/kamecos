@@ -17,6 +17,17 @@ type PaymentCountdownProps = {
   redirectTo?: string;
 };
 
+type TimeLeft = { diff: number; minutes: number; seconds: number };
+
+function computeTimeLeft(expiry: number): TimeLeft {
+  const diff = Math.max(0, expiry - Date.now());
+  return {
+    diff,
+    minutes: Math.floor(diff / 60000),
+    seconds: Math.floor((diff % 60000) / 1000),
+  };
+}
+
 export function PaymentCountdown({
   expiresAt,
   onExpire,
@@ -25,13 +36,16 @@ export function PaymentCountdown({
   redirectTo,
 }: PaymentCountdownProps) {
   const router = useRouter();
-  const [timeLeft, setTimeLeft] = useState<{ minutes: number; seconds: number }>({
-    minutes: 0,
-    seconds: 0,
-  });
-  const [expired, setExpired] = useState(false);
+  // null = belum dihitung. Nilai awal sengaja kosong supaya markup server dan
+  // klien sama (Date.now() beda tipis bisa memicu hydration mismatch), lalu
+  // tick pertama mengisinya dari dalam effect.
+  const [timeLeft, setTimeLeft] = useState<TimeLeft | null>(null);
+  const expired = !expiresAt || (timeLeft !== null && timeLeft.diff <= 0);
 
   useEffect(() => {
+    const expiry = expiresAt ? new Date(expiresAt).getTime() : NaN;
+    if (Number.isNaN(expiry)) return;
+
     // Pastikan aksi kadaluarsa (callback + redirect) hanya dipanggil sekali.
     let handled = false;
     const handleExpired = () => {
@@ -41,43 +55,28 @@ export function PaymentCountdown({
       if (redirectTo) router.replace(redirectTo);
     };
 
-    if (!expiresAt) {
-      setTimeLeft({ minutes: 0, seconds: 0 });
-      setExpired(true);
-      return;
-    }
+    const update = () => {
+      const next = computeTimeLeft(expiry);
+      setTimeLeft(next);
+      if (next.diff <= 0) handleExpired();
+    };
 
-    const expiry = new Date(expiresAt).getTime();
-    const now = Date.now();
-    let diff = expiry - now;
-
-    if (diff <= 0) {
-      setTimeLeft({ minutes: 0, seconds: 0 });
-      setExpired(true);
+    if (expiry - Date.now() <= 0) {
       handleExpired();
       return;
     }
 
-    const update = () => {
-      const now = Date.now();
-      diff = expiry - now;
-      if (diff <= 0) {
-        setTimeLeft({ minutes: 0, seconds: 0 });
-        setExpired(true);
-        handleExpired();
-        return;
-      }
-      const minutes = Math.floor(diff / 60000);
-      const seconds = Math.floor((diff % 60000) / 1000);
-      setTimeLeft({ minutes, seconds });
-    };
-
-    update();
+    // Tick pertama lewat timer, bukan langsung di badan effect, supaya tidak
+    // ada setState sinkron di dalam effect.
+    const first = setTimeout(update, 0);
     const interval = setInterval(update, 1000);
-    return () => clearInterval(interval);
+    return () => {
+      clearTimeout(first);
+      clearInterval(interval);
+    };
   }, [expiresAt, onExpire, redirectTo, router]);
 
-  if (!expiresAt || expired) {
+  if (expired) {
     return (
       <div
         className={`inline-flex items-center gap-1.5 rounded-full px-3 py-1 text-sm font-semibold ${
@@ -90,8 +89,8 @@ export function PaymentCountdown({
     );
   }
 
-  const isWarning = timeLeft.minutes <= 1;
-  const isUrgent = timeLeft.minutes === 0 && timeLeft.seconds <= 30;
+  const isWarning = (timeLeft?.minutes ?? 99) <= 1;
+  const isUrgent = timeLeft?.minutes === 0 && timeLeft.seconds <= 30;
 
   return (
     <div
@@ -106,7 +105,7 @@ export function PaymentCountdown({
       <Clock className={size === "sm" ? "size-3" : size === "lg" ? "size-5" : "size-4"} />
       {showLabel && <span className="text-xs opacity-70">Sisa:</span>}
       <span className="tabular-nums">
-        {String(timeLeft.minutes).padStart(2, "0")}:{String(timeLeft.seconds).padStart(2, "0")}
+        {String(timeLeft?.minutes ?? 0).padStart(2, "0")}:{String(timeLeft?.seconds ?? 0).padStart(2, "0")}
       </span>
     </div>
   );

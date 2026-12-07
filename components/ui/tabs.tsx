@@ -90,6 +90,7 @@ const TabsContent = React.forwardRef<HTMLDivElement, React.ComponentProps<"div">
           !isActive && "hidden",
           className
         )}
+        {...props}
       >
         {children}
       </div>

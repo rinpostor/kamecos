@@ -277,6 +277,7 @@ export function GalleryUploader({ gallery, bookings }: GalleryUploaderProps) {
                           key={index}
                           className="relative flex size-10 items-center justify-center rounded-md border border-muted bg-muted/50 p-1"
                         >
+                          {/* eslint-disable-next-line @next/next/no-img-element -- URL dinamis (signed/blob), next/image tidak dipakai */}
                           <img
                             src={url}
                             alt={file.name}
@@ -357,6 +358,7 @@ export function GalleryUploader({ gallery, bookings }: GalleryUploaderProps) {
                   <Card key={item.id} className="flex flex-col h-full">
                     <CardContent className="flex-1 relative">
                       {displayUrl ? (
+                        // eslint-disable-next-line @next/next/no-img-element -- URL dinamis (signed/blob), next/image tidak dipakai
                         <img
                           src={displayUrl}
                           alt={item.is_edited ? "Diedit" : "Hasil sesi"}

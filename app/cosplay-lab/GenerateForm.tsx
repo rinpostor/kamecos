@@ -1,20 +1,20 @@
 "use client";
 
 import React, { useEffect } from "react";
-import { useState, FormEvent } from "react";
+import { useState } from "react";
+import Link from "next/link";
 import { useRouter } from "next/navigation";
-import { ImageIcon, Loader2, Sparkles, ArrowRight, Info, AlertCircle, CheckCircle2, X, Camera, Wand2, Download, RotateCcw } from "lucide-react";
+import { Loader2, Sparkles, Info, AlertCircle, CheckCircle2, X, Camera, Wand2, Download, RotateCcw } from "lucide-react";
 
 import { Button } from "@/components/ui/button";
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
-import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
 import { Separator } from "@/components/ui/separator";
 import { Badge } from "@/components/ui/badge";
 import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
 import { formatRupiah } from "@/lib/booking-shared";
-import { getActiveCosplayStyles, claimFreeTrial, getFreeTrialStatus, getUserGenerations, deleteUserGeneration } from "./actions";
+import { claimFreeTrial, getFreeTrialStatus, getUserGenerations, deleteUserGeneration } from "./actions";
 
 interface CosplayStyle {
   id: string;
@@ -86,6 +86,7 @@ function UploadArea({ previewUrl, onFileSelect, onRemove, isGenerating }: Upload
   if (previewUrl) {
     return (
       <div className="relative rounded-2xl overflow-hidden">
+        {/* eslint-disable-next-line @next/next/no-img-element -- URL dinamis (signed/blob), next/image tidak dipakai */}
         <img
           src={previewUrl}
           alt="Preview foto Anda"
@@ -320,7 +321,6 @@ function GuideSection() {
 }
 
 interface GenerateFormProps {
-  onGenerate: () => void;
   isGenerating: boolean;
   selectedStyle: CosplayStyle | null;
   credits: number;
@@ -333,9 +333,8 @@ interface GenerateFormProps {
   onGenerated: () => void;
 }
 
-function GenerateForm({ 
-  onGenerate, 
-  isGenerating, 
+function GenerateForm({
+  isGenerating,
   selectedStyle, 
   credits,
   freeTrialClaimed,
@@ -470,7 +469,7 @@ function GenerateForm({
                 {credits.toLocaleString("id-ID")} Kredit
               </Badge>
               <Button variant="outline" size="sm" asChild>
-                <a href="/cosplay-lab/topup">Top Up</a>
+                <Link href="/cosplay-lab/topup">Top Up</Link>
               </Button>
             </div>
           </div>
@@ -555,7 +554,7 @@ function GenerateForm({
                 ⚠ Kredit tidak cukup! Butuh {(selectedStyle?.creditCost || 0) - credits} kredit lagi
               </p>
               <Button variant="outline" size="sm" asChild className="w-full">
-                <a href="/cosplay-lab/topup">Top Up Kredit (QRIS)</a>
+                <Link href="/cosplay-lab/topup">Top Up Kredit (QRIS)</Link>
               </Button>
             </div>
           )}
@@ -668,6 +667,7 @@ function HistoryTab({ refreshKey, onDeleted }: HistoryTabProps) {
           <div key={item.id} className="rounded-xl border border-border/50 overflow-hidden bg-card flex flex-col">
             <div className="relative aspect-square bg-muted">
               {item.status === "succeeded" && images.length > 0 ? (
+                // eslint-disable-next-line @next/next/no-img-element -- URL dinamis (signed/blob), next/image tidak dipakai
                 <img
                   src={`/api/cosplay-image/${item.id}/0`}
                   alt={item.style_name}
@@ -810,7 +810,6 @@ const CosplayLabClient = ({
             credits={credits}
           />
           <GenerateForm
-            onGenerate={handleGenerated}
             isGenerating={isGenerating}
             selectedStyle={selectedStyle}
             credits={credits}

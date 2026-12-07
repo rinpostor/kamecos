@@ -231,6 +231,7 @@ function GalleryItemCard({
           </div>
         )}
         {hasValidUrl ? (
+          // eslint-disable-next-line @next/next/no-img-element -- URL dinamis (signed/blob), next/image tidak dipakai
           <img
             src={displayUrl}
             alt={`Foto hasil ${index + 1}`}

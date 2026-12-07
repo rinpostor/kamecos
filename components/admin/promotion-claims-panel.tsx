@@ -20,17 +20,20 @@ function formatDate(iso: string) {
   });
 }
 
+type VerifyState = { status: string; message: string | null };
+type VerifyAction = (prev: VerifyState, formData: FormData) => Promise<VerifyState>;
+
 /** Satu baris tombol verifikasi; punya useActionState sendiri agar tiap klaim independen. */
 function VerifyClaimButton({ claim }: { claim: PromotionPaymentClaim }) {
-  const action =
-    claim.ownerType === "kameko"
-      ? adminVerifyPromotionPayment
-      : adminVerifyCosplayerPromotionPayment;
+  // Kedua action punya bentuk state yang sama, hanya nama tipenya yang beda.
+  const action = (claim.ownerType === "kameko"
+    ? adminVerifyPromotionPayment
+    : adminVerifyCosplayerPromotionPayment) as VerifyAction;
 
-  const [state, formAction, pending] = useActionState<
-    { status: string; message: string | null },
-    FormData
-  >(action as any, { status: "idle", message: null });
+  const [state, formAction, pending] = useActionState<VerifyState, FormData>(action, {
+    status: "idle",
+    message: null,
+  });
 
   if (state.status === "success") {
     return (

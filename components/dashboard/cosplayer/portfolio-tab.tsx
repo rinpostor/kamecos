@@ -191,6 +191,7 @@ function PortfolioItemCard({ item }: { item: { id: string; title: string; image_
     <Card className="flex flex-col h-full">
       <CardHeader className="flex flex-row items-center justify-between gap-3 pb-3">
         <div className="flex items-center gap-2">
+          {/* eslint-disable-next-line @next/next/no-img-element -- URL dinamis (signed/blob), next/image tidak dipakai */}
           <img
             src={item.image_url}
             alt={item.title}

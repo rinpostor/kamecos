@@ -1,4 +1,4 @@
-import { AlertTriangle, QrCode, Smartphone, FileText, HelpCircle } from "lucide-react";
+import { AlertTriangle, QrCode, FileText, HelpCircle } from "lucide-react";
 
 import { Badge } from "@/components/ui/badge";
 import { Separator } from "@/components/ui/separator";
@@ -140,12 +140,6 @@ function PaymentTutorial({
     topup: "Topup Kredit Cosplay Lab",
   };
 
-  const typeIcons = {
-    booking: "📸",
-    promosi: "✨",
-    topup: "🎨",
-  };
-
   return (
     <div className="rounded-lg border border-primary/20 bg-primary/5 p-4">
       <div className="flex items-start gap-2 mb-3">
@@ -199,7 +193,7 @@ function PaymentTutorial({
 
         <div className="flex items-start gap-2">
           <span className="flex h-6 w-6 shrink-0 items-center justify-center rounded-full bg-primary/10 text-primary text-xs font-bold">6</span>
-          <span>Kembali ke halaman ini → tekan tombol <strong>"Saya sudah bayar / Konfirmasi"</strong> di bawah</span>
+          <span>Kembali ke halaman ini → tekan tombol <strong>&ldquo;Saya sudah bayar / Konfirmasi&rdquo;</strong> di bawah</span>
         </div>
       </div>
 

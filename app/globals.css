@@ -325,6 +325,27 @@ header {
   --tw-shadow-color: rgba(139, 92, 246, 0.4);
 }
 
+/*
+  Gradien dekoratif (avatar fallback, cover kartu) memakai warna pastel.
+  Teks putih di atasnya hanya ~1,7-3,4:1, jadi diberi lapisan gelap 50%
+  (dihitung ulang: semua kombinasi >=4,8:1) sebelum teks dilukis.
+*/
+[data-slot="avatar-fallback"],
+.gradient-ink {
+  position: relative;
+  isolation: isolate;
+}
+[data-slot="avatar-fallback"]::after,
+.gradient-ink::after {
+  content: "";
+  position: absolute;
+  inset: 0;
+  border-radius: inherit;
+  background: rgba(18, 13, 36, 0.5);
+  pointer-events: none;
+  z-index: -1;
+}
+
 /* QRIS harus tetap putih: pembaca QR butuh kontras tinggi. */
 .qris-plate,
 .qris-plate[class*="bg-white"] {
@@ -386,4 +407,21 @@ figcaption {
   font-weight: 600;
   color: #fbcfe8;
   border: 1px solid rgba(242, 166, 200, 0.45);
+}
+
+/* Keep the page dark when a fixed background is not painted, such as in captures. */
+html,
+body {
+  background-color: var(--background);
+}
+
+@media (prefers-reduced-motion: reduce) {
+  *,
+  *::before,
+  *::after {
+    animation-duration: 0.01ms !important;
+    animation-iteration-count: 1 !important;
+    scroll-behavior: auto !important;
+    transition-duration: 0.01ms !important;
+  }
 }

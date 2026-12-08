@@ -33,7 +33,7 @@ export default function CosplayerPage() {
   return (
     <div className="mx-auto max-w-6xl px-4 py-10 sm:px-6 sm:py-14">
       <div className="mb-8 flex items-start gap-3">
-        <div className="mt-0.5 flex size-10 shrink-0 items-center justify-center rounded-lg bg-gradient-to-r from-white to-blue-100 text-primary">
+        <div className="mt-0.5 flex size-10 shrink-0 items-center justify-center rounded-lg bg-gradient-to-r from-secondary to-muted text-primary">
           <Users className="size-5" aria-hidden="true" />
         </div>
         <div>

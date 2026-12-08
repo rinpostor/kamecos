@@ -85,7 +85,7 @@ export function Hero() {
           <Button
             size="lg"
             asChild
-            className="w-full bg-gradient-to-r from-pink-400 to-violet-400 text-white shadow-lg shadow-pink-500/25 hover:from-pink-300 hover:to-violet-300 sm:w-auto"
+            className="w-full bg-gradient-to-r from-pink-400 to-violet-400 text-primary-foreground shadow-lg shadow-pink-500/25 hover:from-pink-300 hover:to-violet-300 sm:w-auto"
           >
             <a href="#kameko">
               <Camera className="mr-2 h-4 w-4" /> Jelajahi Fotografer Cosplay
@@ -106,7 +106,7 @@ export function Hero() {
         {/* Decorative stat row */}
         <div className="plx-drift mt-12 flex flex-col items-center justify-center gap-8 text-sm sm:flex-row" style={{ ["--depth" as string]: 0.6 }}>
           <div className="flex items-center gap-3 rounded-xl border border-pink-300/30 bg-[#1b1436]/60 px-4 py-2 backdrop-blur-sm">
-            <div className="flex h-8 w-8 items-center justify-center rounded-full bg-gradient-to-r from-pink-400 to-violet-400 text-white">
+            <div className="gradient-ink flex h-8 w-8 items-center justify-center rounded-full bg-gradient-to-r from-pink-400 to-violet-400 text-white">
               <User className="h-4 w-4" />
             </div>
             <div className="text-left">
@@ -116,7 +116,7 @@ export function Hero() {
           </div>
           <div className="hidden h-4 w-px bg-pink-300/40 sm:block" />
           <div className="flex items-center gap-3 rounded-xl border border-pink-300/30 bg-[#1b1436]/60 px-4 py-2 backdrop-blur-sm">
-            <div className="flex h-8 w-8 items-center justify-center rounded-full bg-gradient-to-r from-violet-500 to-pink-400 text-white">
+            <div className="gradient-ink flex h-8 w-8 items-center justify-center rounded-full bg-gradient-to-r from-violet-500 to-pink-400 text-white">
               <Camera className="h-4 w-4" />
             </div>
             <div className="text-left">

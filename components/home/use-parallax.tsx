@@ -24,12 +24,8 @@ export function useParallax<T extends HTMLElement>() {
   useEffect(() => {
     const el = ref.current;
     if (!el) return;
-    if (
-      typeof window !== "undefined" &&
-      window.matchMedia("(prefers-reduced-motion: reduce)").matches
-    ) {
-      return;
-    }
+    const motionQuery = window.matchMedia("(prefers-reduced-motion: reduce)");
+    if (motionQuery.matches) return;
 
     let raf = 0;
 
@@ -52,13 +48,29 @@ export function useParallax<T extends HTMLElement>() {
       raf = window.requestAnimationFrame(tick);
     };
 
+    // Preferensi bisa berubah saat halaman hidup: hentikan parallax dan
+    // kembalikan posisi netral begitu pengguna memilih gerak minimal.
+    const onMotionChange = (event: MediaQueryListEvent) => {
+      if (!event.matches) return;
+      if (raf) {
+        window.cancelAnimationFrame(raf);
+        raf = 0;
+      }
+      window.removeEventListener("scroll", schedule);
+      window.removeEventListener("resize", schedule);
+      el.style.removeProperty("--p");
+      el.style.removeProperty("--vis");
+    };
+
     window.addEventListener("scroll", schedule, { passive: true });
     window.addEventListener("resize", schedule);
+    motionQuery.addEventListener("change", onMotionChange);
     tick();
 
     return () => {
       window.removeEventListener("scroll", schedule);
       window.removeEventListener("resize", schedule);
+      motionQuery.removeEventListener("change", onMotionChange);
       if (raf) window.cancelAnimationFrame(raf);
     };
   }, []);

@@ -64,7 +64,7 @@ function PlanCard({ plan, selected, onSelect }: { plan: PromotionPlan; selected:
     <label
       className={`relative rounded-xl border-2 p-4 transition-all cursor-pointer ${
         selected
-          ? "border-primary bg-gradient-to-r from-white to-blue-50"
+          ? "border-primary bg-gradient-to-r from-secondary to-muted"
           : "border-border hover:border-primary/40"
       }`}
     >

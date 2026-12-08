@@ -54,7 +54,7 @@ export function HowItWorks() {
             const colorClass = colorMap[s.color];
             return (
               <Card key={s.title} className="plx-rise relative p-8 rounded-2xl border border-pink-300/30 bg-card/60 backdrop-blur-sm flex flex-col items-center text-center hover:shadow-lg hover:shadow-black/40 transition-all">
-                <div className="absolute -top-3 left-1/2 -translate-x-1/2 h-6 w-6 rounded-full bg-gradient-to-r from-pink-400 to-violet-400 text-white border border-pink-200/50 flex items-center justify-center text-xs font-bold">
+                <div className="absolute -top-3 left-1/2 -translate-x-1/2 h-6 w-6 rounded-full bg-gradient-to-r from-pink-400 to-violet-400 text-primary-foreground border border-pink-200/50 flex items-center justify-center text-xs font-bold">
                   {i + 1}
                 </div>
                 <div className={`flex h-12 w-12 items-center justify-center rounded-xl ${colorClass} mb-6`}>

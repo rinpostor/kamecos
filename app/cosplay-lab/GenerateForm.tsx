@@ -38,8 +38,8 @@ function StyleOption({ style, isSelected, onSelect }: StyleOptionProps) {
       onClick={onSelect}
       className={`relative group rounded-2xl border-2 p-4 transition-all cursor-pointer ${
         isSelected
-          ? "border-blue-300 bg-gradient-to-r from-white to-blue-50 ring-2 ring-blue-200/30"
-          : "border-border hover:border-blue-200 bg-background"
+          ? "border-primary bg-gradient-to-r from-secondary to-muted ring-2 ring-primary/30"
+          : "border-border hover:border-primary/50 bg-background"
       }`}
       aria-pressed={isSelected}
     >
@@ -114,7 +114,7 @@ function UploadArea({ previewUrl, onFileSelect, onRemove, isGenerating }: Upload
           </Button>
         </div>
         <div className="absolute top-4 left-4">
-          <Badge className="bg-green-500 text-white">
+          <Badge className="border-emerald-400/40 bg-emerald-500/15 text-emerald-100">
             <CheckCircle2 className="mr-1 size-3" /> Foto Siap
           </Badge>
         </div>
@@ -125,7 +125,7 @@ function UploadArea({ previewUrl, onFileSelect, onRemove, isGenerating }: Upload
   return (
     <div
       className={`relative rounded-2xl border-2 border-dashed transition-all ${
-        isDragOver ? "border-blue-300 bg-gradient-to-br from-white to-blue-50" : "border-border hover:border-blue-200"
+        isDragOver ? "border-primary bg-gradient-to-br from-secondary to-muted" : "border-border hover:border-primary/50"
       }`}
       onDrop={handleDrop}
       onDragOver={handleDragOver}
@@ -148,7 +148,7 @@ function UploadArea({ previewUrl, onFileSelect, onRemove, isGenerating }: Upload
         />
         <div className="flex flex-col items-center gap-4">
           <div className={`w-16 h-16 rounded-full flex items-center justify-center transition-colors border ${
-            isDragOver ? "bg-gradient-to-r from-white to-blue-200 text-blue-900 border-blue-200" : "bg-muted text-muted-foreground border-transparent"
+            isDragOver ? "bg-gradient-to-r from-secondary to-accent text-foreground border-primary/40" : "bg-muted text-muted-foreground border-transparent"
           }`}>
             <Camera className="size-8" />
           </div>
@@ -158,7 +158,7 @@ function UploadArea({ previewUrl, onFileSelect, onRemove, isGenerating }: Upload
           </div>
         </div>
         {isDragOver && (
-          <div className="absolute inset-0 bg-blue-100/30 rounded-2xl flex items-center justify-center">
+          <div className="absolute inset-0 bg-primary/15 rounded-2xl flex items-center justify-center">
             <span className="text-primary font-medium text-lg">Lepaskan di sini</span>
           </div>
         )}
@@ -200,12 +200,12 @@ function StylePicker({ styles, selectedStyle, onSelect, credits }: StylePickerPr
       </div>
 
       {unaffordableStyles.length > 0 && affordableStyles.length > 0 && (
-        <div className="rounded-lg border border-amber-200 bg-amber-50 p-4">
-          <div className="flex items-center gap-2 text-amber-800 mb-2">
+        <div className="rounded-lg border border-amber-400/40 bg-amber-500/10 p-4">
+          <div className="flex items-center gap-2 text-amber-200 mb-2">
             <AlertCircle className="size-4" />
             <span className="font-medium">Beberapa gaya memerlukan lebih banyak kredit</span>
           </div>
-          <p className="text-sm text-amber-700">Anda memiliki {credits.toLocaleString("id-ID")} kredit. Gaya yang abu-abu memerlukan lebih banyak kredit.</p>
+          <p className="text-sm text-amber-100">Anda memiliki {credits.toLocaleString("id-ID")} kredit. Gaya yang abu-abu memerlukan lebih banyak kredit.</p>
         </div>
       )}
 
@@ -221,10 +221,10 @@ function StylePicker({ styles, selectedStyle, onSelect, credits }: StylePickerPr
       </div>
 
       {selectedStyle && (
-        <div className="rounded-xl border border-blue-200 bg-gradient-to-r from-white to-blue-50 p-4">
+        <div className="rounded-xl border border-primary/30 bg-gradient-to-r from-secondary to-muted p-4">
           <div className="flex items-center justify-between">
             <div className="flex items-center gap-3">
-              <div className="bg-gradient-to-r from-white to-blue-200 text-blue-900 rounded-lg p-3 border border-blue-200">
+              <div className="bg-gradient-to-r from-secondary to-accent text-foreground rounded-lg p-3 border border-primary/30">
                 <Sparkles className="size-6" />
               </div>
               <div>
@@ -275,7 +275,7 @@ function GuideSection() {
     <Card>
       <CardHeader>
         <CardTitle className="flex items-center gap-2">
-          <Info className="size-5 text-blue-500" />
+          <Info className="size-5 text-primary" />
           Cara Menggunakan Cosplay Lab
         </CardTitle>
         <CardDescription>
@@ -286,7 +286,7 @@ function GuideSection() {
         <div className="space-y-4">
           {GUIDE_STEPS.map((step) => (
             <div key={step.number} className="flex gap-4">
-              <div className="flex-shrink-0 w-10 h-10 rounded-full bg-gradient-to-r from-white to-blue-200 border border-blue-200 flex items-center justify-center text-blue-900 font-bold text-lg">
+              <div className="flex-shrink-0 w-10 h-10 rounded-full bg-gradient-to-r from-secondary to-accent border border-primary/30 flex items-center justify-center text-foreground font-bold text-lg">
                 {step.number}
               </div>
               <div className="flex-1">
@@ -300,12 +300,12 @@ function GuideSection() {
           ))}
         </div>
         <Separator className="my-4" />
-        <div className="rounded-lg bg-blue-50 border border-blue-200 p-4">
+        <div className="rounded-lg border border-primary/30 bg-primary/10 p-4">
           <div className="flex items-start gap-3">
-            <Info className="size-5 text-blue-600 mt-0.5 shrink-0" />
+            <Info className="size-5 text-primary mt-0.5 shrink-0" />
             <div>
-              <h4 className="font-medium text-blue-800">Tips Foto Terbaik</h4>
-              <ul className="text-sm text-blue-700 mt-2 space-y-1 list-disc list-inside">
+              <h4 className="font-medium text-foreground">Tips Foto Terbaik</h4>
+              <ul className="text-sm text-foreground mt-2 space-y-1 list-disc list-inside">
                 <li>Gunakan foto wajah frontal/tegak, bukan miring</li>
                 <li>Pencahayaan terang & merata (hindari bayangan keras)</li>
                 <li>Background polos/bersih (dinding putih, kain polos)</li>
@@ -479,7 +479,7 @@ function GenerateForm({
             <Button
               type="button"
               variant="outline"
-              className="w-full py-3 text-lg font-semibold border-blue-200 text-blue-900 bg-gradient-to-r from-white to-blue-200 hover:from-blue-50 hover:to-blue-300"
+              className="w-full py-3 text-lg font-semibold"
               onClick={onClaimFreeTrial}
               disabled={freeTrialLoading}
             >
@@ -490,7 +490,7 @@ function GenerateForm({
                 </>
               ) : (
                 <>
-                  <Sparkles className="mr-2 size-5 text-green-500" />
+                  <Sparkles className="mr-2 size-5 text-emerald-300" />
                   Klaim Free Trial 1x (5.000 Kredit)
                 </>
               )}
@@ -498,7 +498,7 @@ function GenerateForm({
           )}
 
           {freeTrialClaimed && (
-            <div className="rounded-lg bg-green-50 border border-green-200 p-3 flex items-center gap-2 text-green-800">
+            <div className="rounded-lg border border-emerald-400/40 bg-emerald-500/10 p-3 flex items-center gap-2 text-emerald-100">
               <CheckCircle2 className="size-5 shrink-0" />
               <span className="font-medium">Free trial sudah diklaim!</span>
               <span className="text-sm ml-auto">5.000 kredit sudah ditambahkan ke saldo.</span>
@@ -506,7 +506,7 @@ function GenerateForm({
           )}
 
           {genError && (
-            <div className="rounded-lg border border-red-200 bg-red-50 p-3 text-sm text-red-700">
+            <div className="rounded-lg border border-red-400/40 bg-red-500/10 p-3 text-sm text-red-200">
               {genError}
             </div>
           )}
@@ -516,7 +516,6 @@ function GenerateForm({
             onClick={submitGenerate}
             disabled={!canGenerate || !credits}
             className="w-full py-4 text-lg rounded-xl font-semibold transition-all"
-            style={{ background: canGenerate && credits > 0 ? "linear-gradient(to right, #ffffff, #bfdbfe)" : "hsl(var(--muted))", color: canGenerate && credits > 0 ? "#1e3a5f" : "hsl(var(--muted-foreground))", border: canGenerate && credits > 0 ? "1px solid #bfdbfe" : undefined }}
           >
             {isGenerating ? (
               <>
@@ -543,14 +542,14 @@ function GenerateForm({
           )}
 
           {previewUrl && !selectedStyle && (
-            <p className="text-center text-xs text-amber-600">
+            <p className="text-center text-xs text-amber-300">
               ⚠ Pilih gaya cosplay terlebih dahulu di atas
             </p>
           )}
 
           {previewUrl && selectedStyle && credits < (selectedStyle?.creditCost || 0) && (
             <div className="space-y-2 text-center">
-              <p className="text-xs text-red-600">
+              <p className="text-xs text-red-300">
                 ⚠ Kredit tidak cukup! Butuh {(selectedStyle?.creditCost || 0) - credits} kredit lagi
               </p>
               <Button variant="outline" size="sm" asChild className="w-full">
@@ -660,9 +659,9 @@ function HistoryTab({ refreshKey, onDeleted }: HistoryTabProps) {
         const statusLabel = item.status === "succeeded" ? "Selesai"
           : item.status === "failed" ? "Gagal"
           : item.status === "processing" ? "Memproses" : item.status;
-        const statusColor = item.status === "succeeded" ? "bg-green-50 text-green-700 border-green-200"
-          : item.status === "failed" ? "bg-red-50 text-red-700 border-red-200"
-          : "bg-amber-50 text-amber-700 border-amber-200";
+        const statusColor = item.status === "succeeded" ? "bg-emerald-500/15 text-emerald-100 border-emerald-400/40"
+          : item.status === "failed" ? "bg-red-500/15 text-red-200 border-red-400/40"
+          : "bg-amber-500/15 text-amber-100 border-amber-400/40";
         return (
           <div key={item.id} className="rounded-xl border border-border/50 overflow-hidden bg-card flex flex-col">
             <div className="relative aspect-square bg-muted">
@@ -676,7 +675,7 @@ function HistoryTab({ refreshKey, onDeleted }: HistoryTabProps) {
                 />
               ) : (
                 <div className="w-full h-full flex items-center justify-center text-muted-foreground">
-                  {item.status === "failed" ? <X className="size-10 text-red-400" /> : <Sparkles className="size-10" />}
+                  {item.status === "failed" ? <X className="size-10 text-red-300" /> : <Sparkles className="size-10" />}
                 </div>
               )}
               <span className={`absolute top-2 right-2 text-xs px-2 py-0.5 rounded-full border ${statusColor}`}>
@@ -690,7 +689,7 @@ function HistoryTab({ refreshKey, onDeleted }: HistoryTabProps) {
                 {item.credit_cost.toLocaleString("id-ID")} kredit · {item.variants} variasi
               </p>
               {item.status === "failed" && item.error_code && (
-                <p className="text-xs text-red-600">{item.error_code}</p>
+                <p className="text-xs text-red-300">{item.error_code}</p>
               )}
               <div className="mt-auto pt-2 flex gap-2">
                 {item.status === "succeeded" && images.length > 0 && (
@@ -706,7 +705,7 @@ function HistoryTab({ refreshKey, onDeleted }: HistoryTabProps) {
                   type="button"
                   variant="outline"
                   size="sm"
-                  className="text-red-600 border-red-200 hover:bg-red-50"
+                  className="text-red-300 border-red-400/40 hover:bg-red-500/10"
                   disabled={deletingId === item.id}
                   onClick={() => handleDelete(item.id)}
                 >

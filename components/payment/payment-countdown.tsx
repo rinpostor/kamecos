@@ -40,7 +40,10 @@ export function PaymentCountdown({
   // klien sama (Date.now() beda tipis bisa memicu hydration mismatch), lalu
   // tick pertama mengisinya dari dalam effect.
   const [timeLeft, setTimeLeft] = useState<TimeLeft | null>(null);
-  const expired = !expiresAt || (timeLeft !== null && timeLeft.diff <= 0);
+  // Status kadaluarsa juga baru diputuskan di effect, bukan saat render, supaya
+  // server dan klien tidak berbeda pendapat soal waktu yang sudah lewat.
+  const [hasExpired, setHasExpired] = useState(false);
+  const expired = !expiresAt || hasExpired;
 
   useEffect(() => {
     const expiry = expiresAt ? new Date(expiresAt).getTime() : NaN;
@@ -51,6 +54,7 @@ export function PaymentCountdown({
     const handleExpired = () => {
       if (handled) return;
       handled = true;
+      setHasExpired(true);
       onExpire?.();
       if (redirectTo) router.replace(redirectTo);
     };
@@ -62,6 +66,7 @@ export function PaymentCountdown({
     };
 
     if (expiry - Date.now() <= 0) {
+      setTimeLeft(computeTimeLeft(expiry));
       handleExpired();
       return;
     }
@@ -91,6 +96,11 @@ export function PaymentCountdown({
 
   const isWarning = (timeLeft?.minutes ?? 99) <= 1;
   const isUrgent = timeLeft?.minutes === 0 && timeLeft.seconds <= 30;
+  // Sebelum tick pertama nilai waktu belum diketahui: tampilkan placeholder
+  // netral, bukan 00:00 yang terlihat seperti sudah habis.
+  const label = timeLeft
+    ? `${String(timeLeft.minutes).padStart(2, "0")}:${String(timeLeft.seconds).padStart(2, "0")}`
+    : "--:--";
 
   return (
     <div
@@ -99,14 +109,12 @@ export function PaymentCountdown({
       } ${isUrgent
           ? "bg-destructive/10 text-destructive border border-destructive/20 animate-pulse"
           : isWarning
-            ? "bg-amber-50 text-amber-700 border border-amber-200"
+            ? "bg-amber-500/10 text-amber-200 border border-amber-400/30"
             : "bg-primary/10 text-primary border border-primary/20"}`}
     >
       <Clock className={size === "sm" ? "size-3" : size === "lg" ? "size-5" : "size-4"} />
       {showLabel && <span className="text-xs opacity-70">Sisa:</span>}
-      <span className="tabular-nums">
-        {String(timeLeft?.minutes ?? 0).padStart(2, "0")}:{String(timeLeft?.seconds ?? 0).padStart(2, "0")}
-      </span>
+      <span className="tabular-nums">{label}</span>
     </div>
   );
 }

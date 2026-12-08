@@ -41,7 +41,7 @@ export function InviteStaffForm() {
     <Card className="gap-0 py-0 shadow-none">
       <CardContent className="grid gap-4 p-5">
         <div className="flex items-start gap-3">
-          <span className="mt-0.5 rounded-md bg-gradient-to-r from-white to-blue-100 p-2 text-primary" aria-hidden="true">
+          <span className="mt-0.5 rounded-md bg-gradient-to-r from-secondary to-muted p-2 text-primary" aria-hidden="true">
             <UserPlus className="size-4" />
           </span>
           <div className="min-w-0">
@@ -119,7 +119,7 @@ export function InviteStaffForm() {
         ) : null}
 
         {state.status === "success" && state.inviteUrl ? (
-          <div className="grid gap-3 rounded-md border border-primary/30 bg-gradient-to-r from-white to-blue-50 p-4">
+          <div className="grid gap-3 rounded-md border border-primary/30 bg-gradient-to-r from-secondary to-muted p-4">
             <div className="flex items-start gap-2">
               <Check className="mt-0.5 size-4 shrink-0 text-primary" aria-hidden="true" />
               <p className="text-sm text-foreground">{state.message}</p>

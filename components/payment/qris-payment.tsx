@@ -38,7 +38,7 @@ export async function QrisPayment({
     return (
       <div className="rounded-lg border border-dashed p-4 text-sm">
         <div className="flex items-start gap-2">
-          <AlertTriangle className="mt-0.5 size-4 shrink-0 text-amber-600" />
+          <AlertTriangle className="mt-0.5 size-4 shrink-0 text-amber-300" />
           <div className="space-y-1">
             <p className="font-medium">QRIS belum dikonfigurasi</p>
             <p className="text-muted-foreground">

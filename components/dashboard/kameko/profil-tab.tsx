@@ -224,7 +224,7 @@ export function ProfilTab({ profile }: ProfilTabProps) {
                       className={cn(
                         "flex items-center justify-center gap-2 rounded-md border px-3 py-2 text-sm transition-colors",
                         active
-                          ? "bg-gradient-to-r from-white to-blue-200 text-blue-900 border border-blue-200 border-primary"
+                          ? "bg-gradient-to-r from-secondary to-accent text-foreground border border-blue-200 border-primary"
                           : "bg-transparent text-muted-foreground border-border hover:bg-muted hover:border-border"
                       )}
                     >

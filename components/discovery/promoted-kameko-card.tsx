@@ -73,13 +73,13 @@ export function PromotedKamekoCard({ slot, placement }: Props) {
         </span>
       </div>
 
-      <Card className="border-primary/30 bg-gradient-to-r from-white/90 to-blue-50/50">
+      <Card className="border-primary/30 bg-gradient-to-r from-secondary/90 to-muted/50">
         <CardContent className="flex flex-col gap-4 p-5 sm:flex-row sm:items-center">
           <Avatar className="size-14 shrink-0 text-sm">
             {slot.avatarUrl ? (
               <AvatarImage src={slot.avatarUrl} alt={slot.name} className="object-cover" />
             ) : null}
-            <AvatarFallback className="bg-gradient-to-br from-blue-500 font-semibold text-blue-900">
+            <AvatarFallback className="bg-secondary font-semibold text-foreground">
               {initials(slot.name)}
             </AvatarFallback>
           </Avatar>

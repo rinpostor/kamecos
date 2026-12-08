@@ -182,7 +182,7 @@ export async function createBooking(
       status: "menunggu_konfirmasi",
       payment_status: "menunggu",
     })
-    .select("id")
+    .select("id, total_amount")
     .single();
 
   if (bookingError || !booking) {
@@ -218,8 +218,10 @@ export async function createBooking(
 
   // Buat/ambil transaksi pembayaran dummy (transfer nomor rekening) agar user
   // bisa langsung checkout. Disimpan via service role agar pembuatan ref robust.
+  // Pakai nominal hasil DB, bukan nilai form: trigger guard_booking_insert_pricing
+  // menghitung ulang harga dari packages.price sehingga nilai form bisa berbeda.
   try {
-    await ensureDummyFullPayment(booking.id, totalAmount);
+    await ensureDummyFullPayment(booking.id, Number(booking.total_amount));
   } catch (e) {
     // Booking sudah tercatat; arahkan ke checkout/detail agar bisa dicoba lagi.
     console.error("Gagal menyiapkan pembayaran dummy:", e);

@@ -59,13 +59,13 @@ export async function generateMetadata({ params }: PageProps): Promise<Metadata>
   };
 }
 
-async function KamekoProfileContent({ params, searchParams }: PageProps) {
+async function KamekoProfileContent({
+  k,
+  searchParams,
+}: PageProps & { k: NonNullable<Awaited<ReturnType<typeof resolveKameko>>> }) {
   await connection();
-  const { id } = await params;
   const sp = (await searchParams) ?? {};
   const src = Array.isArray(sp.src) ? sp.src[0] : sp.src;
-  const k = await resolveKameko(id);
-  if (!k) notFound();
 
   const packages = k.packages ?? [];
   const reviews = k.reviews ?? [];
@@ -280,11 +280,17 @@ async function KamekoProfileContent({ params, searchParams }: PageProps) {
 }
 
 /*
-  Konsep: isi profil membaca data per-request, jadi dibungkus <Suspense>.
-  generateMetadata juga defer ke request time; boundary ini sekaligus menjadi
-  penanda bahwa konten dinamis di halaman ini memang disengaja.
+  Konsep: isi profil membaca data per-request. Keberadaan profil diputuskan
+  SEBELUM boundary Suspense mana pun (await fetch di level page) supaya
+  notFound() benar-benar menghasilkan HTTP 404, bukan 200 + UI 404 setelah
+  streaming dimulai.
 */
-export default function KamekoProfilePage({ params, searchParams }: PageProps) {
+export default async function KamekoProfilePage({ params, searchParams }: PageProps) {
+  await connection();
+  const { id } = await params;
+  const k = await resolveKameko(id);
+  if (!k) notFound();
+
   return (
     <Suspense
       fallback={
@@ -293,7 +299,7 @@ export default function KamekoProfilePage({ params, searchParams }: PageProps) {
         </div>
       }
     >
-      <KamekoProfileContent params={params} searchParams={searchParams} />
+      <KamekoProfileContent k={k} params={params} searchParams={searchParams} />
     </Suspense>
   );
 }

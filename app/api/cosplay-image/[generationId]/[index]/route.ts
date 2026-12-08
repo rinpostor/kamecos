@@ -55,6 +55,9 @@ export async function GET(
     return new NextResponse("Failed to generate URL", { status: 500 });
   }
 
-  // Redirect ke signed URL
-  return NextResponse.redirect(signedUrlData.signedUrl);
+  // Redirect ke signed URL dengan Cache-Control privat: boleh disimpan browser
+  // sesaat (max-age=300) tapi tidak pernah di cache bersama/proxy.
+  const redirectResponse = NextResponse.redirect(signedUrlData.signedUrl);
+  redirectResponse.headers.set("Cache-Control", "private, max-age=300");
+  return redirectResponse;
 }

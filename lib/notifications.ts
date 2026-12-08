@@ -1,5 +1,3 @@
-"use server";
-
 import { createAdminClient } from "@/lib/supabase/admin";
 
 export type NotificationEvent =
@@ -302,12 +300,26 @@ export async function notifyGalleryReady(bookingId: string, galleryUrl?: string)
  */
 export async function notifyReviewReceived(
   bookingId: string,
-  rating: number,
-  comment: string | null,
-  reply: string | null
+  _rating: number,
+  _comment: string | null,
+  _reply: string | null
 ): Promise<void> {
   const details = await getBookingDetails(bookingId);
   if (!details) return;
+
+  // Argumen pemanggil sengaja tidak dipakai (lihat catatan di bawah).
+  void _rating;
+  void _comment;
+  void _reply;
+
+  // Isi ulasan SELALU dibaca dari DB; argumen pemanggil diabaikan supaya
+  // klien tidak bisa menyuntikkan rating/komentar/balasan ke email.
+  const admin = createAdminClient();
+  const { data: review } = await admin
+    .from("reviews")
+    .select("rating, comment, reply")
+    .eq("booking_id", bookingId)
+    .maybeSingle();
 
   await sendNotification({
     event: "review_received",
@@ -317,9 +329,9 @@ export async function notifyReviewReceived(
     cosplayerName: details.cosplayerName,
     packageName: details.packageName,
     slotDate: details.slotDate,
-    reviewRating: rating,
-    reviewComment: comment,
-    reviewReply: reply,
+    reviewRating: review?.rating ?? null,
+    reviewComment: review?.comment ?? null,
+    reviewReply: review?.reply ?? null,
   });
 }
 

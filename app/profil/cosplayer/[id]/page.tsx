@@ -41,11 +41,12 @@ export async function generateMetadata({ params }: PageProps): Promise<Metadata>
   };
 }
 
-async function CosplayerProfileContent({ params }: PageProps) {
+async function CosplayerProfileContent({
+  c,
+}: {
+  c: NonNullable<Awaited<ReturnType<typeof fetchCosplayerById>>>;
+}) {
   await connection();
-  const { id } = await params;
-  const c = await fetchCosplayerById(id);
-  if (!c) notFound();
 
   const genres = c.genres?.length ? c.genres : c.genre ? [c.genre] : [];
   const gallery = c.gallery ?? [];
@@ -168,11 +169,17 @@ async function CosplayerProfileContent({ params }: PageProps) {
 }
 
 /*
-  Konsep: isi profil membaca data per-request, jadi dibungkus <Suspense>.
-  generateMetadata juga defer ke request time; boundary ini sekaligus menjadi
-  penanda bahwa konten dinamis di halaman ini memang disengaja.
+  Konsep: isi profil membaca data per-request. Keberadaan profil diputuskan
+  SEBELUM boundary Suspense mana pun (await fetch di level page) supaya
+  notFound() benar-benar menghasilkan HTTP 404, bukan 200 + UI 404 setelah
+  streaming dimulai.
 */
-export default function CosplayerProfilePage({ params }: PageProps) {
+export default async function CosplayerProfilePage({ params }: PageProps) {
+  await connection();
+  const { id } = await params;
+  const c = await fetchCosplayerById(id);
+  if (!c) notFound();
+
   return (
     <Suspense
       fallback={
@@ -181,7 +188,7 @@ export default function CosplayerProfilePage({ params }: PageProps) {
         </div>
       }
     >
-      <CosplayerProfileContent params={params} />
+      <CosplayerProfileContent c={c} />
     </Suspense>
   );
 }

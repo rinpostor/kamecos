@@ -1,5 +1,6 @@
 import { createAdminClient } from "@/lib/supabase/admin";
 import { requireAuth } from "@/lib/auth/guards";
+import { galleryPathBelongsToBooking, parseStorageObjectPath } from "./ownership";
 
 /**
  * Generate a signed URL for a gallery object.
@@ -116,12 +117,16 @@ export async function getGalleryWithSignedUrls(
     (items ?? []).map(async (item) => {
       const objectPath = getObjectPathFromImageUrl(item.image_url);
       const isExpired = item.expires_at ? new Date(item.expires_at) < new Date() : false;
-      
+
       let signedUrl: string | null = null;
       if (objectPath && !isExpired) {
-        signedUrl = await createGallerySignedUrl(objectPath, expiresIn);
+        // Only sign if the path belongs to this booking (ownership guard).
+        // Otherwise leave signed_url null so the item is effectively hidden.
+        if (galleryPathBelongsToBooking(item.image_url, bookingId)) {
+          signedUrl = await createGallerySignedUrl(objectPath, expiresIn);
+        }
       }
-      
+
       return {
         ...item,
         signed_url: signedUrl,
@@ -140,14 +145,14 @@ export async function getGalleryWithSignedUrls(
  * (`galleries/<bookingId>/<file>`) — bukan URL publik. Bucket privat, jadi
  * tidak ada URL publik yang sah untuk di-fallback.
  *
- * @returns object path bila valid, atau null bila nilainya bukan object path
- *          dalam bentuk yang diharapkan.
+ * @returns object path BERAWALAN `galleries/` bila valid (kontrak lama:
+ *          nilai ini dipakai langsung sebagai key object di bucket), atau
+ *          null bila nilainya bukan object path dalam bentuk yang diharapkan.
  */
 export function getObjectPathFromImageUrl(imageUrl: string): string | null {
-  const path = imageUrl.trim();
-  // Wajib satu prefix `galleries/` dan punya isi setelahnya.
-  if (!path.startsWith("galleries/") || path.length <= "galleries/".length) {
-    return null;
-  }
-  return path;
+  const path = parseStorageObjectPath(imageUrl, "galleries");
+  if (!path) return null;
+  // Kembalikan dengan prefix bucket: key object di bucket `galleries`
+  // memang menyimpan prefix `galleries/` (upload memakai path lengkap).
+  return `galleries/${path}`;
 }

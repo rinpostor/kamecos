@@ -2,11 +2,25 @@ import { NextResponse } from "next/server";
 
 import { requireAuth } from "@/lib/auth/guards";
 import { createAdminClient } from "@/lib/supabase/admin";
-import { createGenerationJob, parseVariantCount, processGenerationJob } from "@/lib/cosplay-gen/job-helpers";
+import {
+  ALLOWED_INPUT_IMAGE_MIMES,
+  MAX_INPUT_IMAGE_BYTES,
+  createGenerationJob,
+  parseVariantCount,
+  processGenerationJob,
+  sniffImageMime,
+} from "@/lib/cosplay-gen/job-helpers";
 
 function stringField(form: FormData, key: string, fallback = "") {
   const value = form.get(key);
   return typeof value === "string" ? value : fallback;
+}
+
+/** Toleransi overhead multipart (boundary + field teks). */
+const MAX_BODY_BYTES = MAX_INPUT_IMAGE_BYTES + 1024 * 1024;
+
+function badRequest(message: string, status = 400) {
+  return NextResponse.json({ ok: false, error: message }, { status });
 }
 
 /** Terjemahkan kode error provider menjadi pesan yang bisa ditindaklanjuti. */
@@ -32,6 +46,12 @@ function friendlyError(code: string | null, detail: string | null) {
 export async function POST(req: Request) {
   try {
     const user = await requireAuth();
+
+    // Tolak lebih awal sebelum body multipart di-buffer seluruhnya.
+    const contentLength = Number(req.headers.get("content-length") ?? "0");
+    if (Number.isFinite(contentLength) && contentLength > MAX_BODY_BYTES) {
+      return badRequest("Ukuran file terlalu besar. Maksimal 10 MB.", 413);
+    }
 
     const form = await req.formData();
     const styleId = form.get("styleId");
@@ -60,9 +80,31 @@ export async function POST(req: Request) {
       );
     }
 
+    if (file.size === 0) {
+      return badRequest("Foto kosong. Pilih file lain.");
+    }
+    if (file.size > MAX_INPUT_IMAGE_BYTES) {
+      return badRequest("Ukuran file terlalu besar. Maksimal 10 MB.", 413);
+    }
+
+    const declared = (file.type || "").toLowerCase();
+    if (
+      declared &&
+      !ALLOWED_INPUT_IMAGE_MIMES.includes(declared as (typeof ALLOWED_INPUT_IMAGE_MIMES)[number])
+    ) {
+      return badRequest("Format foto harus JPG, PNG, atau WebP.");
+    }
+
     const arrayBuffer = await file.arrayBuffer();
     const buffer = Buffer.from(arrayBuffer);
-    const mimeType = file.type || "image/jpeg";
+    const mimeType = sniffImageMime(new Uint8Array(arrayBuffer));
+
+    if (!mimeType) {
+      return badRequest("Isi file bukan gambar JPG, PNG, atau WebP yang valid.");
+    }
+    if (declared && declared !== mimeType) {
+      return badRequest("Tipe file tidak cocok dengan isinya.");
+    }
 
     const { jobId } = await createGenerationJob({
       userId: user.id,

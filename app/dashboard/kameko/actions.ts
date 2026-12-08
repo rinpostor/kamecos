@@ -21,6 +21,7 @@ import {
   createGallerySignedUrl,
   getObjectPathFromImageUrl,
 } from "@/lib/storage/gallery";
+import { activatePromotionPurchase } from "@/lib/payment/promotion-activation";
 
 const DASHBOARD_PATH = "/dashboard/kameko";
 const UUID_PATTERN = /^[0-9a-f]{8}-[0-9a-f]{4}-[1-8][0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$/i;
@@ -1078,78 +1079,17 @@ export async function adminVerifyPromotionPayment(
   const purchaseId = readString(formData, "purchaseId");
   if (!purchaseId) return { status: "error", message: "ID pembelian tidak valid." };
 
-  const admin = createAdminClient();
-
-  // Ambil data pembelian
-  const { data: purchase, error: purchaseError } = await admin
-    .from("promotion_purchases")
-    .select("id, kameko_id, plan_id, duration_days, price_cents, status")
-    .eq("id", purchaseId)
-    .maybeSingle();
-
-  if (purchaseError || !purchase) {
-    return { status: "error", message: "Data pembelian tidak ditemukan." };
-  }
-
-  if (purchase.status === "paid") {
-    return { status: "success", message: "Pembayaran sudah diverifikasi sebelumnya." };
-  }
-
-  // Update status pembelian
-  const { error: updatePurchaseError } = await admin
-    .from("promotion_purchases")
-    .update({
-      status: "paid",
-      started_at: new Date().toISOString(),
-      ended_at: new Date(Date.now() + purchase.duration_days * 24 * 60 * 60 * 1000).toISOString(),
-    })
-    .eq("id", purchaseId);
-
-  if (updatePurchaseError) {
-    return { status: "error", message: "Gagal memperbarui status pembelian." };
-  }
-
-  // Update profil kameko: promoted_until & promoted_since
-  const now = new Date();
-  const endDate = new Date(now.getTime() + purchase.duration_days * 24 * 60 * 60 * 1000);
-
-  const { data: profile } = await admin
-    .from("profiles")
-    .select("promoted_since")
-    .eq("id", purchase.kameko_id)
-    .maybeSingle();
-
-  const promotedSince = profile?.promoted_since ?? now.toISOString();
-
-  const { error: profileUpdateError } = await admin
-    .from("profiles")
-    .update({
-      promoted_until: endDate.toISOString(),
-      promoted_since: promotedSince,
-      promoted_scope: "discovery",
-    })
-    .eq("id", purchase.kameko_id);
-
-  if (profileUpdateError) {
-    return { status: "error", message: "Gagal mengaktifkan promosi di profil." };
-  }
-
-  // Catat event promosi aktif
-  const { error: eventError } = await admin
-    .from("promotion_events")
-    .insert({
-      kameko_id: purchase.kameko_id,
-      event_type: "impression",
-      placement: "discovery",
-    });
-
-  if (eventError) {
-    console.warn("Gagal mencatat event promosi:", eventError);
+  // Satu transaksi: status pembelian + kolom promosi di profil. Tidak pernah
+  // melaporkan sukses hanya karena purchase sudah 'paid' (itu bug lama: profil
+  // bisa tetap nonaktif padahal user sudah membayar).
+  const activation = await activatePromotionPurchase("kameko", purchaseId);
+  if (!activation.ok) {
+    return { status: "error", message: activation.message };
   }
 
   revalidatePath("/dashboard/kameko");
   revalidatePath("/admin");
-  return { status: "success", message: "Pembayaran promosi diverifikasi. Promosi aktif selama " + purchase.duration_days + " hari." };
+  return { status: "success", message: activation.message };
 }
 
 /**

@@ -9,6 +9,7 @@ import { createAdminClient } from "@/lib/supabase/admin";
 import { createClient } from "@/lib/supabase/server";
 import { notifyReviewReceived } from "@/lib/notifications";
 import { getGalleryWithSignedUrls } from "@/lib/storage/gallery";
+import { activatePromotionPurchase } from "@/lib/payment/promotion-activation";
 
 const DASHBOARD_PATH = "/dashboard/cosplayer";
 const UUID_PATTERN = /^[0-9a-f]{8}-[0-9a-f]{4}-[1-8][0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$/i;
@@ -841,65 +842,16 @@ export async function adminVerifyCosplayerPromotionPayment(
   const purchaseId = String(formData.get("purchaseId") ?? "").trim();
   if (!purchaseId) return { status: "error", message: "ID pembelian tidak valid." };
 
-  const admin = createAdminClient();
-
-  // Ambil data pembelian
-  const { data: purchase, error: purchaseError } = await admin
-    .from("cosplayer_promotion_purchases")
-    .select("id, cosplayer_id, plan_id, duration_days, price_cents, status")
-    .eq("id", purchaseId)
-    .maybeSingle();
-
-  if (purchaseError || !purchase) {
-    return { status: "error", message: "Data pembelian tidak ditemukan." };
-  }
-
-  if (purchase.status === "paid") {
-    return { status: "success", message: "Pembayaran sudah diverifikasi sebelumnya." };
-  }
-
-  // Update status pembelian
-  const { error: updatePurchaseError } = await admin
-    .from("cosplayer_promotion_purchases")
-    .update({
-      status: "paid",
-      started_at: new Date().toISOString(),
-      ended_at: new Date(Date.now() + purchase.duration_days * 24 * 60 * 60 * 1000).toISOString(),
-    })
-    .eq("id", purchaseId);
-
-  if (updatePurchaseError) {
-    return { status: "error", message: "Gagal memperbarui status pembelian." };
-  }
-
-  // Update profil cosplayer: cosplayer_promoted_until & cosplayer_promoted_since
-  const now = new Date();
-  const endDate = new Date(now.getTime() + purchase.duration_days * 24 * 60 * 60 * 1000);
-
-  const { data: profile } = await admin
-    .from("profiles")
-    .select("cosplayer_promoted_since")
-    .eq("id", purchase.cosplayer_id)
-    .maybeSingle();
-
-  const promotedSince = profile?.cosplayer_promoted_since ?? now.toISOString();
-
-  const { error: profileUpdateError } = await admin
-    .from("profiles")
-    .update({
-      cosplayer_promoted_until: endDate.toISOString(),
-      cosplayer_promoted_since: promotedSince,
-      cosplayer_promoted_scope: "home",
-    })
-    .eq("id", purchase.cosplayer_id);
-
-  if (profileUpdateError) {
-    return { status: "error", message: "Gagal mengaktifkan promosi di profil." };
+  // Satu transaksi: status pembelian + kolom promosi di profil. Sukses hanya
+  // dilaporkan kalau profil benar-benar sudah aktif.
+  const activation = await activatePromotionPurchase("cosplayer", purchaseId);
+  if (!activation.ok) {
+    return { status: "error", message: activation.message };
   }
 
   revalidatePath("/dashboard/cosplayer");
   revalidatePath("/admin");
-  return { status: "success", message: "Pembayaran promosi cosplayer diverifikasi. Promosi aktif selama " + purchase.duration_days + " hari." };
+  return { status: "success", message: activation.message };
 }
 
 /**

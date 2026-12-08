@@ -79,6 +79,29 @@ function ownedAvatarPath(url: string | null, userId: string) {
   }
 }
 
+/**
+ * Ambil object path portofolio HANYA bila objeknya berada di folder milik user.
+ *
+ * Sebelumnya path diambil apa adanya dari image_url di DB lalu dihapus dengan
+ * service_role, sehingga image_url yang menunjuk folder pengguna lain bisa
+ * dipakai untuk menghapus berkas orang lain (IDOR). Fungsi ini menolak path di
+ * luar `<userId>/` dan path dengan traversal.
+ */
+function ownedPortfolioPath(url: string, userId: string): string | null {
+  if (!url) return null;
+  try {
+    const pathname = new URL(url).pathname;
+    const marker = "/storage/v1/object/public/portfolios/";
+    const index = pathname.indexOf(marker);
+    if (index < 0) return null;
+    const path = decodeURIComponent(pathname.slice(index + marker.length));
+    if (!path || path.includes("..") || path.includes("\\")) return null;
+    return path.startsWith(`${userId}/`) ? path : null;
+  } catch {
+    return null;
+  }
+}
+
 export async function updateCosplayerProfile(
   _previous: DashboardActionState,
   formData: FormData,
@@ -578,17 +601,8 @@ export async function updateCosplayerPortfolioItem(
 
   // Cleanup old image if new one uploaded
   if (oldImageUrl && newImageUrl) {
-    try {
-      const pathname = new URL(oldImageUrl).pathname;
-      const marker = "/storage/v1/object/public/portfolios/";
-      const index = pathname.indexOf(marker);
-      if (index >= 0) {
-        const path = decodeURIComponent(pathname.slice(index + marker.length));
-        await admin.storage.from("portfolios").remove([path]);
-      }
-    } catch {
-      // cleanup failure shouldn't block the update (intentionally ignored)
-    }
+    const oldPath = ownedPortfolioPath(oldImageUrl, viewer.id);
+    if (oldPath) await admin.storage.from("portfolios").remove([oldPath]);
   }
 
   refreshDashboard();
@@ -679,17 +693,10 @@ export async function deleteCosplayerPortfolioItem(
 
   const imageUrl = String((row as Record<string, unknown>).image_url ?? "");
 
-  // Delete from storage
-  try {
-    const pathname = new URL(imageUrl).pathname;
-    const marker = "/storage/v1/object/public/portfolios/";
-    const index = pathname.indexOf(marker);
-    if (index >= 0) {
-      const path = decodeURIComponent(pathname.slice(index + marker.length));
-      await admin.storage.from("portfolios").remove([path]);
-    }
-  } catch {
-    // storage cleanup failure shouldn't block record deletion (intentionally ignored)
+  // Hapus dari storage hanya bila path-nya milik user ini (cegah IDOR).
+  const storagePath = ownedPortfolioPath(imageUrl, viewer.id);
+  if (storagePath) {
+    await admin.storage.from("portfolios").remove([storagePath]);
   }
 
   const { error } = await admin

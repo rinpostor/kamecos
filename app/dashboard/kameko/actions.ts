@@ -77,6 +77,28 @@ function publicPortfolioUrl(path: string) {
 }
 
 /**
+ * Ambil object path portofolio HANYA bila objeknya di folder milik user.
+ *
+ * image_url berasal dari DB, tetapi dihapus memakai service_role (bypass RLS).
+ * Tanpa validasi ini, image_url yang menunjuk folder pengguna lain bisa dipakai
+ * untuk menghapus berkas orang lain (IDOR).
+ */
+function ownedPortfolioPath(url: string, userId: string): string | null {
+  if (!url) return null;
+  try {
+    const pathname = new URL(url).pathname;
+    const marker = "/storage/v1/object/public/portfolios/";
+    const index = pathname.indexOf(marker);
+    if (index < 0) return null;
+    const path = decodeURIComponent(pathname.slice(index + marker.length));
+    if (!path || path.includes("..") || path.includes("\\")) return null;
+    return path.startsWith(`${userId}/`) ? path : null;
+  } catch {
+    return null;
+  }
+}
+
+/**
  * Perbarui status booking. Hanya kameko pemilik booking yang boleh mengubah,
  * dan transisi sesuai alur yang diminta: terima/tolak, tandai dibayar, mulai
  * sesi, selesai.
@@ -425,16 +447,10 @@ export async function deletePortfolioItem(
   }
 
   const imageUrl = String((row as Record<string, unknown>).image_url ?? "");
-  try {
-    const pathname = new URL(imageUrl).pathname;
-    const marker = "/storage/v1/object/public/portfolios/";
-    const index = pathname.indexOf(marker);
-    if (index >= 0) {
-      const path = decodeURIComponent(pathname.slice(index + marker.length));
-      await admin.storage.from("portfolios").remove([path]);
-    }
-  } catch {
-    // gagal menghapus file storage tidak membatalkan hapus catatan
+  // Hapus berkas hanya bila path-nya milik kameko ini (cegah IDOR).
+  const storagePath = ownedPortfolioPath(imageUrl, viewer.id);
+  if (storagePath) {
+    await admin.storage.from("portfolios").remove([storagePath]);
   }
 
   const { error } = await admin
@@ -813,7 +829,7 @@ export async function deleteGalleryImage(
   const admin = createAdminClient();
   const { data: row, error: fetchError } = await admin
     .from("gallery_items")
-    .select("image_url, kameko_id")
+    .select("image_url, kameko_id, booking_id")
     .eq("id", galleryId)
     .maybeSingle();
 
@@ -824,8 +840,19 @@ export async function deleteGalleryImage(
     return failure("Anda bukan pemilik item galeri ini.");
   }
 
-  // image_url sekarang adalah object path (contoh: galleries/<bookingId>/<file>)
-  const objectPath = String((row as Record<string, unknown>).image_url ?? "");
+  // image_url sekarang adalah object path (contoh: galleries/<bookingId>/<file>).
+  // Hapus memakai service_role (bypass RLS), jadi path wajib divalidasi: harus
+  // berada di folder booking item ini dan tanpa traversal. Tanpa ini, image_url
+  // yang menunjuk berkas booking lain bisa dipakai menghapus file orang lain.
+  const rawPath = String((row as Record<string, unknown>).image_url ?? "");
+  const expectedPrefix = `galleries/${String(row.booking_id)}/`;
+  const objectPath =
+    rawPath.startsWith(expectedPrefix) &&
+    !rawPath.includes("..") &&
+    !rawPath.includes("\\") &&
+    rawPath.length > expectedPrefix.length
+      ? rawPath
+      : null;
 
   // Hapus dari storage
   if (objectPath) {

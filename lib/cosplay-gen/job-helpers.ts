@@ -1,5 +1,5 @@
 import { createAdminClient } from "@/lib/supabase/admin";
-import type { GenerationRequest, GenerationResult, GenerationErrorCode } from "./types";
+import type { GenerationRequest, GenerationErrorCode } from "./types";
 import { getActiveProvider } from "./registry";
 
 /**

@@ -65,14 +65,8 @@ export function PaymentCountdown({
       if (next.diff <= 0) handleExpired();
     };
 
-    if (expiry - Date.now() <= 0) {
-      setTimeLeft(computeTimeLeft(expiry));
-      handleExpired();
-      return;
-    }
-
-    // Tick pertama lewat timer, bukan langsung di badan effect, supaya tidak
-    // ada setState sinkron di dalam effect.
+    // Semua pembaruan state (termasuk kasus sudah kadaluarsa) dijalankan lewat
+    // timer, bukan sinkron di badan effect, supaya tidak memicu cascading render.
     const first = setTimeout(update, 0);
     const interval = setInterval(update, 1000);
     return () => {

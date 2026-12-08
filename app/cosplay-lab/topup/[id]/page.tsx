@@ -2,7 +2,7 @@ import type { Metadata } from "next";
 import Link from "next/link";
 import { connection } from "next/server";
 import { notFound, redirect } from "next/navigation";
-import { ArrowLeft, CheckCircle2, Clock, Wallet } from "lucide-react";
+import { ArrowLeft, CheckCircle2, Clock, Hourglass, Wallet } from "lucide-react";
 
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
@@ -14,7 +14,7 @@ import { isPaymentExpired, paymentExpiresAt } from "@/lib/payment/expiry";
 import { requireAuth } from "@/lib/auth/guards";
 import { formatRupiah } from "@/lib/booking-shared";
 import { getQrisMerchantLabel, isQrisConfigured } from "@/lib/payment/qris";
-import { getCreditTopup, confirmCreditTopup } from "../../topup-actions";
+import { claimCreditTopup, getCreditTopup, adminApproveCreditTopup } from "../../topup-actions";
 
 export const metadata: Metadata = {
   title: "Bayar Topup Kredit | Cosplay Lab",
@@ -23,25 +23,25 @@ export const metadata: Metadata = {
 
 export const dynamic = "force-dynamic";
 
-type PageProps = { params: Promise<{ id: string }>; searchParams: Promise<{ paid?: string }> };
+type PageProps = {
+  params: Promise<{ id: string }>;
+  searchParams: Promise<{ claim?: string }>;
+};
 
-async function TopupPayContent({ params, searchParams }: PageProps) {
+async function TopupPayContent({ params }: PageProps) {
   await connection();
-  const user = await requireAuth();
-  void user;
+  const viewer = await requireAuth();
   const { id } = await params;
-  const sp = await searchParams;
   const topup = await getCreditTopup(id);
   if (!topup) notFound();
 
-  const paid = topup.status === "paid" || sp.paid === "1";
+  const isAdmin = viewer.role === "admin";
 
-  // Batas bayar 5 menit sejak topup dibuat.
+  // Status halaman HANYA dari DB. Query string tidak pernah dianggap bukti bayar.
+  const paid = topup.status === "paid";
+  const claimed = !paid && topup.claimed_at !== null;
+
   const expiresAt = paymentExpiresAt(topup.created_at);
-  // Topup yang sudah lewat 5 menit tidak bisa dibayar — kembali ke daftar paket.
-  if (!paid && isPaymentExpired(expiresAt)) {
-    redirect("/cosplay-lab/topup");
-  }
 
   if (paid) {
     return (
@@ -52,20 +52,20 @@ async function TopupPayContent({ params, searchParams }: PageProps) {
               <ArrowLeft className="mr-1 size-4" /> Kembali ke Cosplay Lab
             </Link>
           </Button>
-          <Badge className="gap-1 bg-emerald-600">
-            <CheckCircle2 className="size-3.5" /> Berhasil
+          <Badge className="gap-1">
+            <CheckCircle2 className="size-3.5" /> Lunas
           </Badge>
         </div>
 
         <Card>
           <CardHeader>
-            <CardTitle className="flex items-center gap-2 text-emerald-700">
+            <CardTitle className="flex items-center gap-2">
               <CheckCircle2 className="size-5" /> Topup Berhasil
             </CardTitle>
             <CardDescription>Kredit sudah ditambahkan ke saldo Anda.</CardDescription>
           </CardHeader>
           <CardContent className="space-y-4 text-sm">
-            <div className="rounded-lg border bg-emerald-50/50 p-4 space-y-3">
+            <div className="rounded-lg border bg-muted/30 p-4 space-y-3">
               <div className="flex items-center justify-between gap-4">
                 <span className="text-muted-foreground">Nominal bayar</span>
                 <span className="font-semibold">{formatRupiah(topup.amount_rupiah)}</span>
@@ -73,7 +73,7 @@ async function TopupPayContent({ params, searchParams }: PageProps) {
               <Separator />
               <div className="flex items-center justify-between gap-4">
                 <span className="text-muted-foreground">Kredit diterima</span>
-                <span className="font-semibold text-emerald-700">{topup.credit_amount.toLocaleString("id-ID")} kredit</span>
+                <span className="font-semibold">{topup.credit_amount.toLocaleString("id-ID")} kredit</span>
               </div>
               <Separator />
               <div className="flex items-center justify-between gap-4">
@@ -95,6 +95,11 @@ async function TopupPayContent({ params, searchParams }: PageProps) {
     );
   }
 
+  // Topup kedaluwarsa hanya dialihkan kalau belum diklaim sama sekali.
+  if (!claimed && isPaymentExpired(expiresAt)) {
+    redirect("/cosplay-lab/topup");
+  }
+
   const qrisEnabled = isQrisConfigured();
   const merchantLabel = getQrisMerchantLabel();
 
@@ -108,13 +113,23 @@ async function TopupPayContent({ params, searchParams }: PageProps) {
         </Button>
         <div className="flex items-center gap-2">
           <Badge variant="outline" className="gap-1">
-            <Clock className="size-3.5" /> Menunggu pembayaran
+            {claimed ? (
+              <>
+                <Hourglass className="size-3.5" /> Menunggu verifikasi admin
+              </>
+            ) : (
+              <>
+                <Clock className="size-3.5" /> Menunggu pembayaran
+              </>
+            )}
           </Badge>
-          <PaymentCountdown
-            expiresAt={expiresAt}
-            size="sm"
-            redirectTo="/cosplay-lab/topup"
-          />
+          {!claimed && (
+            <PaymentCountdown
+              expiresAt={expiresAt}
+              size="sm"
+              redirectTo="/cosplay-lab/topup"
+            />
+          )}
         </div>
       </div>
 
@@ -124,7 +139,8 @@ async function TopupPayContent({ params, searchParams }: PageProps) {
             <Wallet className="size-5" /> Bayar Topup Kredit
           </CardTitle>
           <CardDescription>
-            Scan QRIS static di bawah, input nominal manual di aplikasi, lalu konfirmasi setelah transfer berhasil. Kredit akan langsung masuk ke saldo Anda.
+            Scan QRIS di bawah, input nominal manual di aplikasi, lalu kirim klaim. Kredit masuk setelah pembayaran
+            diverifikasi admin.
           </CardDescription>
         </CardHeader>
         <CardContent className="space-y-5">
@@ -158,19 +174,44 @@ async function TopupPayContent({ params, searchParams }: PageProps) {
             </div>
           )}
 
-          <form action={confirmCreditTopup} className="rounded-lg border border-dashed p-4 space-y-3">
-            <input type="hidden" name="topupId" value={topup.id} />
-            <p className="text-sm text-muted-foreground">
-              Sudah transfer lewat QRIS? Tekan tombol di bawah untuk menambahkan kredit ke akun Anda.
-            </p>
-            <Button type="submit" className="w-full sm:w-auto">
-              <CheckCircle2 className="mr-2 size-4" /> Saya sudah bayar, tambahkan kredit
-            </Button>
-          </form>
+          {claimed ? (
+            <div className="rounded-lg border border-dashed p-4 space-y-2">
+              <p className="text-sm font-medium">Klaim terkirim</p>
+              <p className="text-sm text-muted-foreground">
+                Pembayaran sedang diverifikasi admin. Kredit ditambahkan ke saldo setelah verifikasi selesai. Simpan kode
+                transaksi {topup.reference} bila perlu konfirmasi.
+              </p>
+            </div>
+          ) : (
+            <form action={claimCreditTopup} className="rounded-lg border border-dashed p-4 space-y-3">
+              <input type="hidden" name="topupId" value={topup.id} />
+              <p className="text-sm text-muted-foreground">
+                Sudah transfer lewat QRIS? Kirim klaim di bawah. Admin akan memverifikasi pembayaran sebelum kredit
+                ditambahkan.
+              </p>
+              <Button type="submit" className="w-full sm:w-auto">
+                <CheckCircle2 className="mr-2 size-4" /> Saya sudah bayar, kirim klaim
+              </Button>
+            </form>
+          )}
 
           <p className="text-xs text-muted-foreground">
-            Nominal QRIS TIDAK terkunci (static QRIS). Input manual {formatRupiah(topup.amount_rupiah)} di aplikasi. Simpan kode transaksi untuk referensi. Jika pembayaran sudah dikonfirmasi, halaman ini akan menampilkan status berhasil.
+            Nominal QRIS TIDAK terkunci (static QRIS). Input manual {formatRupiah(topup.amount_rupiah)} di aplikasi. Simpan
+            kode transaksi untuk referensi.
           </p>
+
+          {isAdmin ? (
+            <form action={adminApproveCreditTopup} className="rounded-lg border border-dashed p-4 space-y-3">
+              <input type="hidden" name="topupId" value={topup.id} />
+              <p className="text-sm text-muted-foreground">
+                Tindakan admin: setelah memastikan dana masuk rekening merchant, verifikasi topup ini.
+                Kredit ditambahkan ke saldo pengguna dan status menjadi lunas.
+              </p>
+              <Button type="submit" variant="secondary" className="w-full sm:w-auto">
+                <CheckCircle2 className="mr-2 size-4" /> Verifikasi &amp; tambah kredit
+              </Button>
+            </form>
+          ) : null}
         </CardContent>
       </Card>
     </div>

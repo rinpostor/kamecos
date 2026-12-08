@@ -15,6 +15,9 @@ import { createHash } from "crypto";
 
 export type MidtransGateway = "midtrans";
 
+/** Batas waktu panggilan HTTP ke Midtrans (ms). Tanpa ini request bisa menggantung. */
+const GATEWAY_TIMEOUT_MS = 15_000;
+
 export type MidtransConfig = {
   serverKey: string;
   clientKey: string;
@@ -154,6 +157,7 @@ export async function createSnapTransaction(
     },
     body: JSON.stringify(payload),
     cache: "no-store",
+    signal: AbortSignal.timeout(GATEWAY_TIMEOUT_MS),
   });
 
   const text = await res.text();
@@ -271,6 +275,7 @@ export async function fetchMidtransTransactionStatus(
       Authorization: basicAuthHeader(cfg.serverKey),
     },
     cache: "no-store",
+    signal: AbortSignal.timeout(GATEWAY_TIMEOUT_MS),
   });
   const text = await res.text();
   let json: MidtransNotification | null = null;

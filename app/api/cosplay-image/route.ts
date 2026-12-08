@@ -2,12 +2,11 @@ import { NextResponse } from "next/server";
 
 import { requireAuth } from "@/lib/auth/guards";
 import { createAdminClient } from "@/lib/supabase/admin";
-import { createGenerationJob, processGenerationJob } from "@/lib/cosplay-gen/job-helpers";
+import { createGenerationJob, parseVariantCount, processGenerationJob } from "@/lib/cosplay-gen/job-helpers";
 
-function parseIntField(value: FormDataEntryValue | null, fallback: number) {
-  if (typeof value !== "string") return fallback;
-  const n = Number.parseInt(value, 10);
-  return Number.isFinite(n) ? n : fallback;
+function stringField(form: FormData, key: string, fallback = "") {
+  const value = form.get(key);
+  return typeof value === "string" ? value : fallback;
 }
 
 /** Terjemahkan kode error provider menjadi pesan yang bisa ditindaklanjuti. */
@@ -37,18 +36,28 @@ export async function POST(req: Request) {
     const form = await req.formData();
     const styleId = form.get("styleId");
     const file = form.get("file");
-    const prompt = typeof form.get("prompt") === "string" ? String(form.get("prompt")) : "";
-    const negativePrompt =
-      typeof form.get("negativePrompt") === "string" ? String(form.get("negativePrompt")) : "";
-    const variants = parseIntField(form.get("variants"), 1);
-    const size = typeof form.get("size") === "string" ? String(form.get("size")) : "1024x1024";
-    const quality = typeof form.get("quality") === "string" ? String(form.get("quality")) : "standard";
+    const prompt = stringField(form, "prompt");
+    const negativePrompt = stringField(form, "negativePrompt");
+    const size = stringField(form, "size", "1024x1024");
+    const quality = stringField(form, "quality", "standard");
 
     if (typeof styleId !== "string" || !styleId) {
       return NextResponse.json({ ok: false, error: "Style wajib dipilih." }, { status: 400 });
     }
     if (!(file instanceof File)) {
       return NextResponse.json({ ok: false, error: "Foto referensi wajib diupload." }, { status: 400 });
+    }
+
+    // Variasi wajib bilangan bulat 1..4. Nilai negatif/aneh ditolak 400,
+    // bukan diam-diam dijadikan biaya negatif (kredit bertambah).
+    let variants: number;
+    try {
+      variants = parseVariantCount(form.get("variants"), 1);
+    } catch (e) {
+      return NextResponse.json(
+        { ok: false, error: e instanceof Error ? e.message : "Jumlah variasi tidak valid." },
+        { status: 400 }
+      );
     }
 
     const arrayBuffer = await file.arrayBuffer();

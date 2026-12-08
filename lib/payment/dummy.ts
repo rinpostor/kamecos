@@ -32,6 +32,15 @@ export function isDummyRef(ref: string | null | undefined) {
   return !!ref && /^KMC-/i.test(ref);
 }
 
+/**
+ * Jalur pembayaran dummy/manual hanya untuk demo.
+ * Nonaktif di production kecuali KAMECOS_DEMO_PAYMENTS=1 (mis. staging demo).
+ */
+export function isDummyPaymentEnabled(): boolean {
+  if (process.env.KAMECOS_DEMO_PAYMENTS === "1") return true;
+  return process.env.NODE_ENV !== "production";
+}
+
 export function getDummyInstructions() {
   return {
     provider: DUMMY_PAYMENT_PROVIDER,

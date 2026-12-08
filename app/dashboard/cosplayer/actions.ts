@@ -5,7 +5,6 @@ import { redirect } from "next/navigation";
 
 import { requireAuth } from "@/lib/auth/guards";
 import type { DashboardActionState, CosplayerDashboardGalleryItem } from "@/lib/cosplayer-dashboard";
-import { markDummyFullPaymentPaid } from "@/lib/payment/service";
 import { createAdminClient } from "@/lib/supabase/admin";
 import { createClient } from "@/lib/supabase/server";
 import { notifyReviewReceived } from "@/lib/notifications";
@@ -169,6 +168,12 @@ export async function cancelCosplayerBooking(
   return success("Booking berhasil dibatalkan.");
 }
 
+/**
+ * Cosplayer MENGKLAIM sudah membayar. Status pembayaran tetap 'menunggu' —
+ * pelunasan hanya lewat admin (adminVerifyPayment) atau webhook gateway yang
+ * signature-nya tervalidasi. Dulu aksi ini langsung memanggil
+ * markDummyFullPaymentPaid sehingga cosplayer bisa melunasi booking sendiri.
+ */
 export async function confirmCosplayerPayment(
   _previous: DashboardActionState,
   formData: FormData,
@@ -178,43 +183,41 @@ export async function confirmCosplayerPayment(
   const bookingId = readId(formData, "bookingId");
   if (!bookingId) return failure("ID booking tidak valid.");
 
-  const supabase = await createClient();
-  const { data: booking, error: bookingError } = await supabase
+  const admin = createAdminClient();
+  const { data: booking, error: bookingError } = await admin
     .from("bookings")
-    .select("id, status")
+    .select("id, status, payment_status, payment_claimed_at")
     .eq("id", bookingId)
     .eq("cosplayer_id", viewer.id)
     .maybeSingle();
 
   if (bookingError || !booking) return failure("Booking tidak ditemukan.");
-  if (booking.status === "dibayar") return success("Pembayaran booking ini sudah tercatat.");
+  if (booking.payment_status === "dibayar") return success("Pembayaran booking ini sudah terverifikasi.");
   if (booking.status !== "dikonfirmasi") {
-    return failure("Pembayaran dapat dikonfirmasi setelah kameko menerima booking.");
+    return failure("Pembayaran dapat diklaim setelah kameko menerima booking.");
+  }
+  if (booking.payment_claimed_at) {
+    return success("Klaim pembayaran sudah terkirim. Menunggu verifikasi admin.");
   }
 
-  try {
-    const result = await markDummyFullPaymentPaid({ bookingId });
-    if (!result.ok) return failure("Pembayaran ini tidak dapat dikonfirmasi karena sudah direfund.");
+  const { error: claimError } = await admin
+    .from("bookings")
+    .update({ payment_claimed_at: new Date().toISOString() })
+    .eq("id", bookingId)
+    .eq("cosplayer_id", viewer.id)
+    .is("payment_claimed_at", null);
 
-    const supabase = await createClient();
-    const { data: updated, error: updateError } = await supabase
-      .from("bookings")
-      .update({ status: "dibayar" })
-      .eq("id", bookingId)
-      .eq("cosplayer_id", viewer.id)
-      .eq("status", "dikonfirmasi")
-      .select("id")
-      .maybeSingle();
-
-    if (updateError) throw updateError;
-    if (!updated) return failure("Booking tidak dapat diperbarui. Coba lagi.");
-  } catch (error) {
-    console.error("Gagal mengonfirmasi pembayaran cosplayer:", error);
-    return failure("Pembayaran belum dapat dikonfirmasi. Coba lagi atau buka halaman pembayaran.");
+  if (claimError) {
+    // Kolom belum ada (migrasi belum diterapkan): tetap beri pesan jelas.
+    if (claimError.code === "42703" || claimError.code === "PGRST204") {
+      return failure("Fitur klaim pembayaran belum tersedia. Hubungi admin.");
+    }
+    console.error("Gagal mencatat klaim pembayaran:", claimError);
+    return failure("Klaim pembayaran belum dapat dikirim. Coba lagi.");
   }
 
   refreshDashboard(bookingId);
-  return success("Pembayaran berhasil dikonfirmasi. Booking kini berstatus dibayar.");
+  return success("Klaim pembayaran terkirim. Kredit booking aktif setelah admin memverifikasi.");
 }
 
 export async function createCosplayerReview(

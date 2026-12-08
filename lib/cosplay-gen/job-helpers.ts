@@ -1,6 +1,94 @@
 import { createAdminClient } from "@/lib/supabase/admin";
-import type { GenerationRequest, GenerationResult, GenerationErrorCode } from "./types";
+import type { GenerationRequest, GenerationErrorCode } from "./types";
 import { getActiveProvider } from "./registry";
+
+/** Batas jumlah variasi per job. Dipakai route, server action, dan helper. */
+export const VARIANTS_MIN = 1;
+export const VARIANTS_MAX = 4;
+
+/**
+ * Validasi jumlah variasi dari input pengguna.
+ * Nilai kosong memakai fallback; nilai di luar 1..4 (termasuk negatif) DITOLAK
+ * agar biaya kredit tidak pernah negatif.
+ */
+export function parseVariantCount(value: unknown, fallback = 1): number {
+  if (value === null || value === undefined) return fallback;
+  const raw = typeof value === "number" ? String(value) : String(value).trim();
+  if (!raw) return fallback;
+  if (!/^\d+$/.test(raw)) {
+    throw new Error(`Jumlah variasi harus bilangan bulat ${VARIANTS_MIN}–${VARIANTS_MAX}.`);
+  }
+  const n = Number(raw);
+  if (n < VARIANTS_MIN || n > VARIANTS_MAX) {
+    throw new Error(`Jumlah variasi harus bilangan bulat ${VARIANTS_MIN}–${VARIANTS_MAX}.`);
+  }
+  return n;
+}
+
+/** Biaya total = biaya satuan (dari DB) x variasi; tidak pernah negatif. */
+export function totalCreditCost(unitCost: number | null | undefined, variants: number): number {
+  const unit = Math.max(0, Math.trunc(Number(unitCost ?? 0)));
+  return unit * Math.max(VARIANTS_MIN, Math.min(VARIANTS_MAX, Math.trunc(variants)));
+}
+
+/** Ambil pesan ramah dari error RPC debit kredit atomik. */
+function creditErrorMessage(error: { message?: string }): string | null {
+  const msg = error.message ?? "";
+  const m = /KREDIT_TIDAK_CUKUP\|(\d+)\|(\d+)/.exec(msg);
+  if (!m) return null;
+  const need = Number(m[1]).toLocaleString("id-ID");
+  const balance = Number(m[2]).toLocaleString("id-ID");
+  return `Kredit tidak cukup. Butuh ${need} kredit, tersisa ${balance}.`;
+}
+
+/**
+ * Debit kredit lewat RPC atomik (row lock per user). Saldo tidak bisa negatif.
+ * Fallback ke jalur lama (cek saldo + insert) hanya bila RPC belum diterapkan.
+ */
+export async function debitCredit(params: {
+  userId: string;
+  amount: number;
+  reference: string;
+  generationId: string;
+  description: string;
+}): Promise<void> {
+  const admin = createAdminClient();
+  const { error } = await admin.rpc("debit_credit_for_generation", {
+    p_user_id: params.userId,
+    p_amount: params.amount,
+    p_reference: params.reference,
+    p_generation_id: params.generationId,
+    p_description: params.description,
+  });
+
+  if (!error) return;
+
+  // RPC belum ada (migrasi belum diterapkan): pakai jalur lama.
+  if (error.code === "42883" || error.code === "PGRST202") {
+    const { data: balanceData, error: balanceError } = await admin.rpc("get_user_credit_balance", {
+      p_user_id: params.userId,
+    });
+    if (balanceError) throw balanceError;
+    const balance = (balanceData as number | null) ?? 0;
+    if (balance < params.amount) {
+      throw new Error(
+        `Kredit tidak cukup. Butuh ${params.amount.toLocaleString("id-ID")} kredit, tersisa ${balance.toLocaleString("id-ID")}.`
+      );
+    }
+    const { error: ledgerError } = await admin.from("credit_ledger").insert({
+      user_id: params.userId,
+      kind: "generate",
+      amount: -params.amount,
+      reference: params.reference,
+      generation_id: params.generationId,
+      description: params.description,
+    });
+    if (ledgerError) throw ledgerError;
+    return;
+  }
+
+  throw new Error(creditErrorMessage(error) ?? error.message);
+}
 
 /**
  * Helper untuk membuat job generasi (dipakai route handler & edge function).
@@ -38,19 +126,10 @@ export async function createGenerationJob(params: {
     "cosplay portrait, high detail, cinematic lighting";
   const finalNegative = params.negativePrompt?.trim() || style.negative_prompt || null;
 
-  const variants = params.variants ?? 1;
-  const creditCost = (style.credit_cost ?? 3000) * variants;
-
-  // Cek saldo kredit user.
-  const { data: balanceData, error: balanceError } = await admin.rpc("get_user_credit_balance", {
-    p_user_id: params.userId,
-  });
-  if (balanceError) throw balanceError;
-  const balance = (balanceData as number | null) ?? 0;
-  if (balance < creditCost) {
-    throw new Error(
-      `Kredit tidak cukup. Butuh ${creditCost.toLocaleString("id-ID")} kredit, tersisa ${balance.toLocaleString("id-ID")}.`
-    );
+  const variants = parseVariantCount(params.variants, 1);
+  const creditCost = totalCreditCost(style.credit_cost, variants);
+  if (creditCost <= 0) {
+    throw new Error("Biaya kredit gaya ini tidak valid. Hubungi admin.");
   }
 
   // Upload foto input ke bucket privat.
@@ -91,19 +170,20 @@ export async function createGenerationJob(params: {
     throw jobError;
   }
 
-  const { error: ledgerError } = await admin.from("credit_ledger").insert({
-    user_id: params.userId,
-    kind: "generate",
-    amount: -creditCost,
-    reference: `generate:${job.id}:${Date.now()}`,
-    generation_id: job.id,
-    description: `Generate ${style.id} x${variants}`,
-  });
-
-  if (ledgerError) {
+  // Debit atomik (row lock per user) supaya saldo tidak bisa negatif saat
+  // dua request berjalan bersamaan.
+  try {
+    await debitCredit({
+      userId: params.userId,
+      amount: creditCost,
+      reference: `generate:${job.id}`,
+      generationId: job.id,
+      description: `Generate ${style.name} x${variants}`,
+    });
+  } catch (debitError) {
     await admin.from("cosplay_generations").delete().eq("id", job.id);
     await admin.storage.from("cosplay-inputs").remove([inputImagePath]);
-    throw ledgerError;
+    throw debitError;
   }
 
   return { jobId: job.id, creditCost };

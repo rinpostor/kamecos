@@ -24,7 +24,7 @@ import {
   formatRupiah,
 } from "@/lib/booking-shared";
 import { PaymentCountdown } from "@/components/payment/payment-countdown";
-import { adminMarkDummyRefund, adminVerifyPayment, requestDummyRefund } from "@/app/booking/payment-actions";
+import { adminMarkDummyRefund, adminVerifyPayment, claimManualPayment, requestDummyRefund } from "@/app/booking/payment-actions";
 
 export const metadata: Metadata = {
   title: "Pembayaran Booking | Kamecos",
@@ -60,6 +60,25 @@ async function getPayments(bookingId: string, viewerRole: string) {
     .eq("booking_id", bookingId)
     .order("created_at", { ascending: false });
   return (data as PaymentRow[]) ?? [];
+}
+
+/**
+ * Sudah ada klaim transfer dari pemilik booking? Best-effort: kolomnya baru
+ * ditambahkan migrasi, jadi error diabaikan dan UI kembali ke status DB biasa.
+ */
+async function hasPaymentClaim(bookingId: string): Promise<boolean> {
+  try {
+    const admin = createAdminClient();
+    const { data, error } = await admin
+      .from("bookings")
+      .select("payment_claimed_at")
+      .eq("id", bookingId)
+      .maybeSingle();
+    if (error) return false;
+    return Boolean(data?.payment_claimed_at);
+  } catch {
+    return false;
+  }
 }
 
 async function BookingBayarContent({ params }: PageProps) {
@@ -101,6 +120,7 @@ async function BookingBayarContent({ params }: PageProps) {
 
   const isCosplayer = viewer.id === booking.cosplayer_id;
   const isAdmin = viewer.role === "admin";
+  const claimed = paymentPending ? await hasPaymentClaim(id) : false;
 
   return (
     <div className="mx-auto w-full max-w-5xl px-4 py-8 sm:py-10">
@@ -175,6 +195,29 @@ async function BookingBayarContent({ params }: PageProps) {
 
             {isMidtransConfigured() && paymentPending ? (
               <MidtransPayment bookingId={id} amount={paymentAmount} />
+            ) : null}
+
+            {isCosplayer && paymentPending && !claimed ? (
+              <form action={claimManualPayment} className="rounded-lg border border-dashed p-4">
+                <input type="hidden" name="bookingId" value={id} />
+                <p className="mb-3 text-sm text-muted-foreground">
+                  Sudah transfer? Kirim klaim pembayaran. Admin akan memverifikasi dana yang masuk
+                  sebelum status booking menjadi lunas.
+                </p>
+                <Button type="submit" variant="outline">
+                  <CheckCircle2 className="mr-2 size-4" /> Saya sudah transfer, kirim klaim
+                </Button>
+              </form>
+            ) : null}
+
+            {isCosplayer && paymentPending && claimed ? (
+              <div className="rounded-lg border border-dashed p-4 text-sm">
+                <p className="font-medium">Klaim pembayaran terkirim</p>
+                <p className="mt-1 text-muted-foreground">
+                  Pembayaran sedang diverifikasi admin. Status booking diperbarui setelah dana
+                  terkonfirmasi.
+                </p>
+              </div>
             ) : null}
 
             {isCosplayer && paid && !refunded ? (

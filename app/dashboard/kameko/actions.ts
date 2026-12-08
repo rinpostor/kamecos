@@ -126,9 +126,21 @@ export async function updateBookingStatus(
     );
   }
 
+  // Sesi hanya boleh dimulai setelah pembayaran direkonsiliasi.
+  if (status === "pemotretan" && String(booking.payment_status) !== "dibayar") {
+    return failure("Sesi belum dapat dimulai: pembayaran belum terverifikasi.");
+  }
+
   const update: Record<string, unknown> = { status };
   if (status === "dibayar") {
-    update.payment_status = "dibayar";
+    // Kameko hanya boleh MENYALIN status setelah pembayaran benar-benar
+    // direkonsiliasi (payment_status='dibayar' dari DB). Kameko tidak boleh
+    // menulis payment_status sendiri — dulu aksi ini menandai lunas.
+    if (String(booking.payment_status) !== "dibayar") {
+      return failure(
+        "Pembayaran belum terverifikasi. Status lunas hanya ditetapkan admin atau gateway.",
+      );
+    }
   }
   if (status === "dikonfirmasi") {
     update.confirmed_at = new Date().toISOString();
@@ -151,28 +163,30 @@ export async function updateBookingStatus(
   }
 
   // Wallet kredit otomatis (payout ledger 0015/0019).
-  // Jalur normal: pembayaran dibayar DULU, lalu kameko menyelesaikan sesi
-  // (pemotretan -> selesai). Saat itulah kredit payout harus tercatat.
-  // Jalur kebalikan (payment dikonfirmasi SETELAH booking selesai) sudah
-  // ditangani lib/payment/service.ts, jadi kedua urutan tercakup.
-  // record_kameko_payout_credit: SECURITY DEFINER, hanya service_role (0019),
-  // idempotent (unique index booking_id + txn_type kredit), dan memvalidasi
-  // status='selesai' & payment_status='dibayar' di DB.
-  // RPC memerlukan service_role, gunakan admin client.
-  // Kegagalan RPC TIDAK boleh menggagalkan update status: catat log saja
-  // (fire-and-forget seperti notifikasi); kredit bisa dipulihkan lewat jalur
-  // pembayaran atau aksi payout admin karena fungsi DB idempotent.
-  if (status === "selesai" && String(booking.payment_status) === "dibayar") {
+  // Syarat: booking selesai DAN pembayaran sudah direkonsiliasi (payment_status
+  // 'dibayar' dari DB, bukan dari input). record_kameko_payout_credit sendiri
+  // juga memvalidasi syarat ini di DB, jadi payout tidak bisa terjadi dari
+  // pembayaran yang belum terverifikasi.
+  if (status === "selesai") {
     const admin = createAdminClient();
-    try {
-      const { error: rpcError } = await admin.rpc("record_kameko_payout_credit", {
-        p_booking_id: bookingId,
-      });
-      if (rpcError) {
-        console.error("[wallet] gagal mencatat kredit payout saat booking selesai:", rpcError);
+    const { data: fresh } = await admin
+      .from("bookings")
+      .select("payment_status")
+      .eq("id", bookingId)
+      .maybeSingle();
+    if (String(fresh?.payment_status ?? "") === "dibayar") {
+      try {
+        const { error: rpcError } = await admin.rpc("record_kameko_payout_credit", {
+          p_booking_id: bookingId,
+        });
+        if (rpcError) {
+          console.error("[wallet] gagal mencatat kredit payout saat booking selesai:", rpcError);
+        }
+      } catch (rpcErr) {
+        console.error("[wallet] gagal mencatat kredit payout saat booking selesai:", rpcErr);
       }
-    } catch (rpcErr) {
-      console.error("[wallet] gagal mencatat kredit payout saat booking selesai:", rpcErr);
+    } else {
+      console.warn(`[wallet] payout ditunda: booking ${bookingId} belum lunas terverifikasi`);
     }
   }
 

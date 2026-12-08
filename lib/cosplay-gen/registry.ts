@@ -12,8 +12,6 @@ import type { ImageProvider } from "./types";
  * 2. Import & daftarkan di sini
  */
 
-type ProviderConstructor = () => ImageProvider;
-
 const providerMap: Record<string, () => ImageProvider> = {
   mock: () => mockProvider,
   "openai-compatible": () => openaiCompatibleProvider,

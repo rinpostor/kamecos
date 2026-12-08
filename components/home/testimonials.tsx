@@ -33,7 +33,7 @@ export function Testimonials() {
       <div className="mx-auto max-w-6xl px-4">
         <div className="mb-12 text-center">
           <div className="flex items-center justify-center gap-2 mb-4">
-            <div className="h-10 w-10 rounded-full bg-gradient-to-r from-pink-400 to-violet-400 text-white flex items-center justify-center">
+            <div className="gradient-ink h-10 w-10 rounded-full bg-gradient-to-r from-pink-400 to-violet-400 text-white flex items-center justify-center">
               <Quote className="h-5 w-5" />
             </div>
             <h2 className="text-3xl font-bold tracking-tight">Apa Kata Mereka?</h2>

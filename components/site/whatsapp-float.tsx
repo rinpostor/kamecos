@@ -33,7 +33,7 @@ export function WhatsAppFloat() {
       <span className="pointer-events-none hidden translate-x-2 rounded-lg border border-border bg-card px-3 py-2 text-sm font-medium text-card-foreground opacity-0 shadow-lg transition-all duration-200 group-hover:translate-x-0 group-hover:opacity-100 group-focus-visible:translate-x-0 group-focus-visible:opacity-100 sm:block">
         Butuh bantuan? Chat CS
       </span>
-      <span className="flex size-14 items-center justify-center rounded-full bg-[#25D366] text-white shadow-lg shadow-[#25D366]/30 transition-transform duration-200 group-hover:scale-105 group-focus-visible:scale-105 group-focus-visible:outline-2 group-focus-visible:outline-offset-4 group-focus-visible:outline-ring">
+      <span className="flex size-14 items-center justify-center rounded-full bg-[#0f7a42] text-white shadow-lg shadow-[#0f7a42]/40 transition-transform duration-200 group-hover:scale-105 group-focus-visible:scale-105 group-focus-visible:outline-2 group-focus-visible:outline-offset-4 group-focus-visible:outline-ring">
         <WhatsAppGlyph className="size-8" />
         <span className="sr-only">WhatsApp</span>
       </span>

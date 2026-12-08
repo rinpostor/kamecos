@@ -47,7 +47,7 @@ export async function FeaturedCosplayers() {
                 className="plx-rise overflow-hidden py-0 border border-pink-300/30 hover:border-primary/50 transition-all hover:shadow-lg hover:shadow-black/40"
               >
                 <div
-                  className={`flex h-36 items-center justify-center bg-gradient-to-br text-4xl font-bold text-white sm:h-40 ${c.avatarUrl ? "" : coverGradients[i % coverGradients.length]} relative overflow-hidden`}
+                  className={`gradient-ink flex h-36 items-center justify-center bg-gradient-to-br text-4xl font-bold text-white sm:h-40 ${c.avatarUrl ? "" : coverGradients[i % coverGradients.length]} relative overflow-hidden`}
                 >
                   {/* Decorative star accent */}
                   <div className="absolute top-4 right-4 h-6 w-6 bg-yellow-400 rounded-full flex items-center justify-center animate-bounce motion-reduce:animate-none">

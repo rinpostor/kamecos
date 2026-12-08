@@ -22,7 +22,21 @@ const providerMap: Record<string, () => ImageProvider> = {
 
 function getProviderId(): string {
   const env = process.env.COSPLAY_PROVIDER?.toLowerCase().trim();
-  return env ?? "mock";
+  // Production wajib memilih provider secara eksplisit. Default diam-diam ke
+  // mock berarti gambar palsu (dan kredit terpotong untuk hasil tidak nyata).
+  if (!env) {
+    if (isProduction()) {
+      throw new Error(
+        "Cosplay provider not configured: set COSPLAY_PROVIDER (mis. openai-compatible) di environment production."
+      );
+    }
+    return "mock";
+  }
+  return env;
+}
+
+function isProduction(): boolean {
+  return process.env.NODE_ENV === "production";
 }
 
 const cachedProvider: ImageProvider | null = null;
@@ -38,6 +52,11 @@ export function getActiveProvider(): ImageProvider {
   const factory = providerMap[id];
 
   if (!factory) {
+    if (isProduction()) {
+      throw new Error(
+        `Cosplay provider not configured: COSPLAY_PROVIDER="${id}" tidak dikenal. Pilihan: ${Object.keys(providerMap).join(", ")}.`
+      );
+    }
     console.warn(`[cosplay-gen] Provider "${id}" tidak dikenal, fallback ke mock`);
     return mockProvider;
   }
@@ -45,6 +64,12 @@ export function getActiveProvider(): ImageProvider {
   const provider = factory();
 
   if (!provider.isConfigured()) {
+    // Fail-closed di production: jangan menagih kredit untuk output mock.
+    if (isProduction()) {
+      throw new Error(
+        `Cosplay provider not configured: provider "${id}" belum punya API key/konfigurasi valid. Perbaiki environment, jangan fallback ke mock.`
+      );
+    }
     console.warn(`[cosplay-gen] Provider "${id}" belum dikonfigurasi, fallback ke mock`);
     return mockProvider;
   }

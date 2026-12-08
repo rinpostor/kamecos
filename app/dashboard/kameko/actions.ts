@@ -21,6 +21,7 @@ import {
   createGallerySignedUrl,
   getObjectPathFromImageUrl,
 } from "@/lib/storage/gallery";
+import { activatePromotionPurchase } from "@/lib/payment/promotion-activation";
 
 const DASHBOARD_PATH = "/dashboard/kameko";
 const UUID_PATTERN = /^[0-9a-f]{8}-[0-9a-f]{4}-[1-8][0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$/i;
@@ -126,9 +127,21 @@ export async function updateBookingStatus(
     );
   }
 
+  // Sesi hanya boleh dimulai setelah pembayaran direkonsiliasi.
+  if (status === "pemotretan" && String(booking.payment_status) !== "dibayar") {
+    return failure("Sesi belum dapat dimulai: pembayaran belum terverifikasi.");
+  }
+
   const update: Record<string, unknown> = { status };
   if (status === "dibayar") {
-    update.payment_status = "dibayar";
+    // Kameko hanya boleh MENYALIN status setelah pembayaran benar-benar
+    // direkonsiliasi (payment_status='dibayar' dari DB). Kameko tidak boleh
+    // menulis payment_status sendiri — dulu aksi ini menandai lunas.
+    if (String(booking.payment_status) !== "dibayar") {
+      return failure(
+        "Pembayaran belum terverifikasi. Status lunas hanya ditetapkan admin atau gateway.",
+      );
+    }
   }
   if (status === "dikonfirmasi") {
     update.confirmed_at = new Date().toISOString();
@@ -151,28 +164,30 @@ export async function updateBookingStatus(
   }
 
   // Wallet kredit otomatis (payout ledger 0015/0019).
-  // Jalur normal: pembayaran dibayar DULU, lalu kameko menyelesaikan sesi
-  // (pemotretan -> selesai). Saat itulah kredit payout harus tercatat.
-  // Jalur kebalikan (payment dikonfirmasi SETELAH booking selesai) sudah
-  // ditangani lib/payment/service.ts, jadi kedua urutan tercakup.
-  // record_kameko_payout_credit: SECURITY DEFINER, hanya service_role (0019),
-  // idempotent (unique index booking_id + txn_type kredit), dan memvalidasi
-  // status='selesai' & payment_status='dibayar' di DB.
-  // RPC memerlukan service_role, gunakan admin client.
-  // Kegagalan RPC TIDAK boleh menggagalkan update status: catat log saja
-  // (fire-and-forget seperti notifikasi); kredit bisa dipulihkan lewat jalur
-  // pembayaran atau aksi payout admin karena fungsi DB idempotent.
-  if (status === "selesai" && String(booking.payment_status) === "dibayar") {
+  // Syarat: booking selesai DAN pembayaran sudah direkonsiliasi (payment_status
+  // 'dibayar' dari DB, bukan dari input). record_kameko_payout_credit sendiri
+  // juga memvalidasi syarat ini di DB, jadi payout tidak bisa terjadi dari
+  // pembayaran yang belum terverifikasi.
+  if (status === "selesai") {
     const admin = createAdminClient();
-    try {
-      const { error: rpcError } = await admin.rpc("record_kameko_payout_credit", {
-        p_booking_id: bookingId,
-      });
-      if (rpcError) {
-        console.error("[wallet] gagal mencatat kredit payout saat booking selesai:", rpcError);
+    const { data: fresh } = await admin
+      .from("bookings")
+      .select("payment_status")
+      .eq("id", bookingId)
+      .maybeSingle();
+    if (String(fresh?.payment_status ?? "") === "dibayar") {
+      try {
+        const { error: rpcError } = await admin.rpc("record_kameko_payout_credit", {
+          p_booking_id: bookingId,
+        });
+        if (rpcError) {
+          console.error("[wallet] gagal mencatat kredit payout saat booking selesai:", rpcError);
+        }
+      } catch (rpcErr) {
+        console.error("[wallet] gagal mencatat kredit payout saat booking selesai:", rpcErr);
       }
-    } catch (rpcErr) {
-      console.error("[wallet] gagal mencatat kredit payout saat booking selesai:", rpcErr);
+    } else {
+      console.warn(`[wallet] payout ditunda: booking ${bookingId} belum lunas terverifikasi`);
     }
   }
 
@@ -1064,78 +1079,17 @@ export async function adminVerifyPromotionPayment(
   const purchaseId = readString(formData, "purchaseId");
   if (!purchaseId) return { status: "error", message: "ID pembelian tidak valid." };
 
-  const admin = createAdminClient();
-
-  // Ambil data pembelian
-  const { data: purchase, error: purchaseError } = await admin
-    .from("promotion_purchases")
-    .select("id, kameko_id, plan_id, duration_days, price_cents, status")
-    .eq("id", purchaseId)
-    .maybeSingle();
-
-  if (purchaseError || !purchase) {
-    return { status: "error", message: "Data pembelian tidak ditemukan." };
-  }
-
-  if (purchase.status === "paid") {
-    return { status: "success", message: "Pembayaran sudah diverifikasi sebelumnya." };
-  }
-
-  // Update status pembelian
-  const { error: updatePurchaseError } = await admin
-    .from("promotion_purchases")
-    .update({
-      status: "paid",
-      started_at: new Date().toISOString(),
-      ended_at: new Date(Date.now() + purchase.duration_days * 24 * 60 * 60 * 1000).toISOString(),
-    })
-    .eq("id", purchaseId);
-
-  if (updatePurchaseError) {
-    return { status: "error", message: "Gagal memperbarui status pembelian." };
-  }
-
-  // Update profil kameko: promoted_until & promoted_since
-  const now = new Date();
-  const endDate = new Date(now.getTime() + purchase.duration_days * 24 * 60 * 60 * 1000);
-
-  const { data: profile } = await admin
-    .from("profiles")
-    .select("promoted_since")
-    .eq("id", purchase.kameko_id)
-    .maybeSingle();
-
-  const promotedSince = profile?.promoted_since ?? now.toISOString();
-
-  const { error: profileUpdateError } = await admin
-    .from("profiles")
-    .update({
-      promoted_until: endDate.toISOString(),
-      promoted_since: promotedSince,
-      promoted_scope: "discovery",
-    })
-    .eq("id", purchase.kameko_id);
-
-  if (profileUpdateError) {
-    return { status: "error", message: "Gagal mengaktifkan promosi di profil." };
-  }
-
-  // Catat event promosi aktif
-  const { error: eventError } = await admin
-    .from("promotion_events")
-    .insert({
-      kameko_id: purchase.kameko_id,
-      event_type: "impression",
-      placement: "discovery",
-    });
-
-  if (eventError) {
-    console.warn("Gagal mencatat event promosi:", eventError);
+  // Satu transaksi: status pembelian + kolom promosi di profil. Tidak pernah
+  // melaporkan sukses hanya karena purchase sudah 'paid' (itu bug lama: profil
+  // bisa tetap nonaktif padahal user sudah membayar).
+  const activation = await activatePromotionPurchase("kameko", purchaseId);
+  if (!activation.ok) {
+    return { status: "error", message: activation.message };
   }
 
   revalidatePath("/dashboard/kameko");
   revalidatePath("/admin");
-  return { status: "success", message: "Pembayaran promosi diverifikasi. Promosi aktif selama " + purchase.duration_days + " hari." };
+  return { status: "success", message: activation.message };
 }
 
 /**

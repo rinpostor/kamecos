@@ -3,7 +3,8 @@
 import { revalidatePath } from "next/cache";
 import { redirect } from "next/navigation";
 
-import { requireAuth } from "@/lib/auth/guards";
+import { requireAdmin, requireAuth } from "@/lib/auth/guards";
+import { creditVerifiedTopup } from "@/lib/payment/topup-credit";
 import { createAdminClient } from "@/lib/supabase/admin";
 
 export type CreditPackage = {
@@ -28,7 +29,11 @@ export type CreditTopup = {
   status: "pending" | "paid" | "cancelled";
   created_at: string;
   paid_at: string | null;
+  claimed_at: string | null;
 };
+
+const TOPUP_COLUMNS =
+  "id, user_id, package_id, amount_rupiah, credit_amount, reference, status, created_at, paid_at, claimed_at";
 
 function makeTopupReference(userId: string) {
   const short = userId.replace(/-/g, "").slice(0, 8).toUpperCase();
@@ -52,6 +57,12 @@ export async function getActiveCreditPackages(): Promise<CreditPackage[]> {
   return (data ?? []) as CreditPackage[];
 }
 
+/**
+ * Buat pesanan topup. Harga dan jumlah kredit SELALU dibaca dari tabel
+ * credit_packages di server — tidak ada nominal yang datang dari browser.
+ * Baris dibuat dengan status 'pending'; kredit baru masuk setelah pembayaran
+ * diverifikasi (admin atau webhook gateway).
+ */
 export async function createCreditTopup(packageId: string): Promise<{ topupId: string }> {
   const user = await requireAuth();
   const admin = createAdminClient();
@@ -68,6 +79,7 @@ export async function createCreditTopup(packageId: string): Promise<{ topupId: s
 
   const reference = makeTopupReference(user.id);
   const totalCredit = (pkg.credit_amount ?? 0) + (pkg.bonus_credit ?? 0);
+  if (totalCredit <= 0) throw new Error("Paket topup tidak valid.");
 
   const { data: topup, error: insertError } = await admin
     .from("credit_topups")
@@ -94,13 +106,14 @@ export async function getCreditTopup(topupId: string): Promise<CreditTopup | nul
 
   const { data, error } = await admin
     .from("credit_topups")
-    .select("id, user_id, package_id, amount_rupiah, credit_amount, reference, status, created_at, paid_at")
+    .select(TOPUP_COLUMNS)
     .eq("id", topupId)
     .maybeSingle();
 
   if (error) throw error;
   if (!data) return null;
-  if (data.user_id !== user.id) throw new Error("Akses ditolak.");
+  // Admin boleh melihat topup siapa pun untuk memverifikasi pembayaran.
+  if (data.user_id !== user.id && user.role !== "admin") throw new Error("Akses ditolak.");
   return data as CreditTopup;
 }
 
@@ -110,7 +123,7 @@ export async function getPendingTopups(): Promise<CreditTopup[]> {
 
   const { data, error } = await admin
     .from("credit_topups")
-    .select("id, user_id, package_id, amount_rupiah, credit_amount, reference, status, created_at, paid_at")
+    .select(TOPUP_COLUMNS)
     .eq("user_id", user.id)
     .eq("status", "pending")
     .order("created_at", { ascending: false })
@@ -123,7 +136,12 @@ export async function getPendingTopups(): Promise<CreditTopup[]> {
   return (data ?? []) as CreditTopup[];
 }
 
-export async function confirmCreditTopup(formData: FormData): Promise<void> {
+/**
+ * Pemilik MENGKLAIM sudah transfer. Status tetap 'pending' dan kredit TIDAK
+ * ditambahkan di sini — hanya admin/gateway tervalidasi yang boleh menandai
+ * lunas. Idempoten: klaim kedua tidak mengubah apa pun.
+ */
+export async function claimCreditTopup(formData: FormData): Promise<void> {
   const user = await requireAuth();
   const topupId = String(formData.get("topupId") ?? "");
   if (!topupId) throw new Error("ID topup diperlukan.");
@@ -132,47 +150,39 @@ export async function confirmCreditTopup(formData: FormData): Promise<void> {
 
   const { data: topup, error: topupError } = await admin
     .from("credit_topups")
-    .select("id, user_id, amount_rupiah, credit_amount, reference, status")
+    .select("id, user_id, status, claimed_at")
     .eq("id", topupId)
     .maybeSingle();
 
   if (topupError) throw topupError;
   if (!topup) throw new Error("Topup tidak ditemukan.");
   if (topup.user_id !== user.id) throw new Error("Akses ditolak.");
-  if (topup.status === "paid") {
-    redirect(`/cosplay-lab/topup/${topupId}?paid=1`);
-  }
-  if (topup.status !== "pending") throw new Error("Topup tidak dapat dikonfirmasi.");
+  if (topup.status === "cancelled") throw new Error("Topup ini sudah dibatalkan.");
 
-  // Idempotent: reference unik di credit_ledger mencegah double-credit
-  const ledgerRef = `topup:${topup.reference}`;
-  const { error: ledgerError } = await admin.from("credit_ledger").insert({
-    user_id: topup.user_id,
-    kind: "topup",
-    amount: topup.credit_amount,
-    reference: ledgerRef,
-    description: `Topup kredit ${topup.credit_amount.toLocaleString("id-ID")} (Rp ${topup.amount_rupiah.toLocaleString("id-ID")})`,
-  });
-
-  if (ledgerError) {
-    // Jika duplikat reference, anggap sudah diproses
-    if (ledgerError.code === "23505") {
-      await admin.from("credit_topups").update({ status: "paid", paid_at: new Date().toISOString() }).eq("id", topupId);
-      redirect(`/cosplay-lab/topup/${topupId}?paid=1`);
-    }
-    throw ledgerError;
+  if (topup.status === "pending" && !topup.claimed_at) {
+    const { error } = await admin
+      .from("credit_topups")
+      .update({ claimed_at: new Date().toISOString() })
+      .eq("id", topupId)
+      .eq("status", "pending")
+      .is("claimed_at", null);
+    if (error) throw error;
   }
 
-  const { error: updateError } = await admin
-    .from("credit_topups")
-    .update({ status: "paid", paid_at: new Date().toISOString() })
-    .eq("id", topupId)
-    .eq("status", "pending");
-
-  if (updateError) throw updateError;
-
-  revalidatePath("/cosplay-lab");
   revalidatePath("/cosplay-lab/topup");
   revalidatePath(`/cosplay-lab/topup/${topupId}`);
-  redirect(`/cosplay-lab/topup/${topupId}?paid=1`);
+  redirect(`/cosplay-lab/topup/${topupId}?claim=1`);
+}
+
+/**
+ * Admin memverifikasi transfer topup lalu menambahkan kredit.
+ * Satu-satunya jalur manual yang boleh menandai topup lunas.
+ */
+export async function adminApproveCreditTopup(formData: FormData): Promise<void> {
+  await requireAdmin();
+  const topupId = String(formData.get("topupId") ?? "");
+  if (!topupId) throw new Error("ID topup diperlukan.");
+
+  await creditVerifiedTopup(topupId);
+  revalidatePath("/admin");
 }

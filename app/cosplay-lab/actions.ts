@@ -7,6 +7,7 @@ import { requireAuth } from "@/lib/auth/guards";
 import { createAdminClient } from "@/lib/supabase/admin";
 import { createClient } from "@/lib/supabase/server";
 import { type CosplayStyle } from "@/lib/cosplay-gen/types";
+import { debitCredit, parseVariantCount, totalCreditCost } from "@/lib/cosplay-gen/job-helpers";
 
 export type CosplayLabActionState = {
   ok: boolean;
@@ -76,7 +77,7 @@ export async function createCosplayGeneration(
   const file = formData.get("image") as File | null;
   const promptOverride = (formData.get("prompt") as string)?.trim() || null;
   const negativePrompt = (formData.get("negativePrompt") as string)?.trim() || null;
-  const variants = Math.min(parseInt(formData.get("variants") as string) || 1, 4);
+  const variants = parseVariantCount(formData.get("variants"), 1);
   const seed = formData.get("seed") ? parseInt(formData.get("seed") as string) : null;
 
   if (!styleId) throw new Error("Style wajib dipilih.");
@@ -103,17 +104,18 @@ export async function createCosplayGeneration(
   if (styleError) throw styleError;
   if (!style) throw new Error("Style tidak ditemukan atau tidak aktif.");
 
-  const creditCost = style.credit_cost ?? 3000;
+  const creditCost = totalCreditCost(style.credit_cost, variants);
+  if (creditCost <= 0) throw new Error("Biaya kredit gaya ini tidak valid. Hubungi admin.");
 
-  // Cek saldo user
+  // Cek saldo user (pre-check cepat; kepastian ada di debit atomik di bawah)
   const { data: balanceData, error: balError } = await admin.rpc("get_user_credit_balance", {
     p_user_id: user.id,
   });
   if (balError) throw balError;
   const balance = balanceData ?? 0;
 
-  if (balance < creditCost * variants) {
-    throw new Error(`Kredit tidak cukup. Butuh ${(creditCost * variants).toLocaleString("id-ID")} kredit, tersisa ${balance.toLocaleString("id-ID")}.`);
+  if (balance < creditCost) {
+    throw new Error(`Kredit tidak cukup. Butuh ${creditCost.toLocaleString("id-ID")} kredit, tersisa ${balance.toLocaleString("id-ID")}.`);
   }
 
   // 2. Upload input image ke bucket privat
@@ -152,7 +154,7 @@ export async function createCosplayGeneration(
       negative_prompt: finalNegative,
       seed: seed ?? null,
       variants,
-      credit_cost: creditCost * variants,
+      credit_cost: creditCost,
       status: "pending",
     })
     .select("id")
@@ -164,22 +166,21 @@ export async function createCosplayGeneration(
     throw jobError;
   }
 
-  // 3. Potong kredit (insert credit_ledger kind=generate)
-  const reference = `generate:${job.id}:${Date.now()}`;
-  const { error: ledgerError } = await admin.from("credit_ledger").insert({
-    user_id: user.id,
-    kind: "generate",
-    amount: -(creditCost * variants), // negatif = keluar
-    reference,
-    generation_id: job.id,
-    description: `Generate ${style.name} x${variants}`,
-  });
-
-  if (ledgerError) {
+  // 3. Potong kredit secara atomik (RPC dengan row lock per user).
+  // Saldo tidak bisa negatif walau dua request berjalan bersamaan.
+  try {
+    await debitCredit({
+      userId: user.id,
+      amount: creditCost,
+      reference: `generate:${job.id}`,
+      generationId: job.id,
+      description: `Generate ${style.name} x${variants}`,
+    });
+  } catch (debitError) {
     // Rollback: hapus job & file
     await admin.from("cosplay_generations").delete().eq("id", job.id);
     await admin.storage.from("cosplay-inputs").remove([inputPath]);
-    throw ledgerError;
+    throw debitError;
   }
 
   // 4. Trigger Edge Function (async, fire-and-forget)
@@ -269,48 +270,67 @@ export async function getUserGenerations(): Promise<
 
 /**
  * Klaim free trial satu kali per akun (5000 kredit).
- * Hanya bisa diklaim 1x per akun, dicatat di profiles.free_trial_used.
+ * Klaim dilakukan atomik di DB (RPC claim_free_trial): penanda
+ * profiles.free_trial_used di-update bersyarat dan reference ledger stabil
+ * `trial:<user_id>`, jadi dua request paralel tetap hanya menghasilkan satu
+ * kredit.
  */
 export async function claimFreeTrial(): Promise<{ ok: boolean; message: string; credits: number }> {
   const user = await requireAuth();
   const admin = createAdminClient();
 
-  // Cek apakah sudah pernah klaim
-  const { data: profile, error: profileError } = await admin
-    .from("profiles")
-    .select("free_trial_used")
-    .eq("id", user.id)
-    .maybeSingle();
+  const credits = 5000;
+  const { data: claimed, error } = await admin.rpc("claim_free_trial", {
+    p_user_id: user.id,
+    p_amount: credits,
+  });
 
-  if (profileError) throw profileError;
-  if (!profile) throw new Error("Profil tidak ditemukan.");
+  if (error) {
+    // RPC belum diterapkan: fallback ke jalur lama yang tetap idempoten
+    // lewat reference unik per user.
+    if (error.code === "42883" || error.code === "PGRST202") {
+      const { data: profile, error: profileError } = await admin
+        .from("profiles")
+        .select("free_trial_used")
+        .eq("id", user.id)
+        .maybeSingle();
+      if (profileError) throw profileError;
+      if (!profile) throw new Error("Profil tidak ditemukan.");
+      if (profile.free_trial_used) {
+        return { ok: false, message: "Free trial sudah diklaim sebelumnya.", credits: 0 };
+      }
 
-  if (profile.free_trial_used) {
+      const { error: ledgerError } = await admin.from("credit_ledger").insert({
+        user_id: user.id,
+        kind: "topup",
+        amount: credits,
+        reference: `trial:${user.id}`,
+        description: "Free trial sekali pakai (5000 kredit)",
+      });
+      // 23505 = reference sudah ada → sudah pernah diklaim.
+      if (ledgerError && ledgerError.code !== "23505") throw ledgerError;
+
+      const { error: updateError } = await admin
+        .from("profiles")
+        .update({ free_trial_used: true })
+        .eq("id", user.id);
+      if (updateError) throw updateError;
+
+      revalidatePath("/cosplay-lab");
+      return ledgerError
+        ? { ok: false, message: "Free trial sudah diklaim sebelumnya.", credits: 0 }
+        : { ok: true, message: "Free trial berhasil diklaim! 5000 kredit ditambahkan.", credits };
+    }
+    throw error;
+  }
+
+  revalidatePath("/cosplay-lab");
+
+  if (!claimed) {
     return { ok: false, message: "Free trial sudah diklaim sebelumnya.", credits: 0 };
   }
 
-  // Beri 5000 kredit gratis
-  const reference = `free_trial:${user.id}:${Date.now()}`;
-  const { error: ledgerError } = await admin.from("credit_ledger").insert({
-    user_id: user.id,
-    kind: "topup",
-    amount: 5000,
-    reference,
-    description: "Free trial sekali pakai (5000 kredit)",
-  });
-
-  if (ledgerError) throw ledgerError;
-
-  // Tandai sudah klaim
-  const { error: updateError } = await admin
-    .from("profiles")
-    .update({ free_trial_used: true })
-    .eq("id", user.id);
-
-  if (updateError) throw updateError;
-
-  revalidatePath("/cosplay-lab");
-  return { ok: true, message: "Free trial berhasil diklaim! 5000 kredit ditambahkan.", credits: 5000 };
+  return { ok: true, message: "Free trial berhasil diklaim! 5000 kredit ditambahkan.", credits };
 }
 
 /**

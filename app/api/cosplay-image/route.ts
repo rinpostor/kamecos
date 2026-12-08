@@ -2,12 +2,25 @@ import { NextResponse } from "next/server";
 
 import { requireAuth } from "@/lib/auth/guards";
 import { createAdminClient } from "@/lib/supabase/admin";
-import { createGenerationJob, processGenerationJob } from "@/lib/cosplay-gen/job-helpers";
+import {
+  ALLOWED_INPUT_IMAGE_MIMES,
+  MAX_INPUT_IMAGE_BYTES,
+  createGenerationJob,
+  parseVariantCount,
+  processGenerationJob,
+  sniffImageMime,
+} from "@/lib/cosplay-gen/job-helpers";
 
-function parseIntField(value: FormDataEntryValue | null, fallback: number) {
-  if (typeof value !== "string") return fallback;
-  const n = Number.parseInt(value, 10);
-  return Number.isFinite(n) ? n : fallback;
+function stringField(form: FormData, key: string, fallback = "") {
+  const value = form.get(key);
+  return typeof value === "string" ? value : fallback;
+}
+
+/** Toleransi overhead multipart (boundary + field teks). */
+const MAX_BODY_BYTES = MAX_INPUT_IMAGE_BYTES + 1024 * 1024;
+
+function badRequest(message: string, status = 400) {
+  return NextResponse.json({ ok: false, error: message }, { status });
 }
 
 /** Terjemahkan kode error provider menjadi pesan yang bisa ditindaklanjuti. */
@@ -34,15 +47,19 @@ export async function POST(req: Request) {
   try {
     const user = await requireAuth();
 
+    // Tolak lebih awal sebelum body multipart di-buffer seluruhnya.
+    const contentLength = Number(req.headers.get("content-length") ?? "0");
+    if (Number.isFinite(contentLength) && contentLength > MAX_BODY_BYTES) {
+      return badRequest("Ukuran file terlalu besar. Maksimal 10 MB.", 413);
+    }
+
     const form = await req.formData();
     const styleId = form.get("styleId");
     const file = form.get("file");
-    const prompt = typeof form.get("prompt") === "string" ? String(form.get("prompt")) : "";
-    const negativePrompt =
-      typeof form.get("negativePrompt") === "string" ? String(form.get("negativePrompt")) : "";
-    const variants = parseIntField(form.get("variants"), 1);
-    const size = typeof form.get("size") === "string" ? String(form.get("size")) : "1024x1024";
-    const quality = typeof form.get("quality") === "string" ? String(form.get("quality")) : "standard";
+    const prompt = stringField(form, "prompt");
+    const negativePrompt = stringField(form, "negativePrompt");
+    const size = stringField(form, "size", "1024x1024");
+    const quality = stringField(form, "quality", "standard");
 
     if (typeof styleId !== "string" || !styleId) {
       return NextResponse.json({ ok: false, error: "Style wajib dipilih." }, { status: 400 });
@@ -51,9 +68,43 @@ export async function POST(req: Request) {
       return NextResponse.json({ ok: false, error: "Foto referensi wajib diupload." }, { status: 400 });
     }
 
+    // Variasi wajib bilangan bulat 1..4. Nilai negatif/aneh ditolak 400,
+    // bukan diam-diam dijadikan biaya negatif (kredit bertambah).
+    let variants: number;
+    try {
+      variants = parseVariantCount(form.get("variants"), 1);
+    } catch (e) {
+      return NextResponse.json(
+        { ok: false, error: e instanceof Error ? e.message : "Jumlah variasi tidak valid." },
+        { status: 400 }
+      );
+    }
+
+    if (file.size === 0) {
+      return badRequest("Foto kosong. Pilih file lain.");
+    }
+    if (file.size > MAX_INPUT_IMAGE_BYTES) {
+      return badRequest("Ukuran file terlalu besar. Maksimal 10 MB.", 413);
+    }
+
+    const declared = (file.type || "").toLowerCase();
+    if (
+      declared &&
+      !ALLOWED_INPUT_IMAGE_MIMES.includes(declared as (typeof ALLOWED_INPUT_IMAGE_MIMES)[number])
+    ) {
+      return badRequest("Format foto harus JPG, PNG, atau WebP.");
+    }
+
     const arrayBuffer = await file.arrayBuffer();
     const buffer = Buffer.from(arrayBuffer);
-    const mimeType = file.type || "image/jpeg";
+    const mimeType = sniffImageMime(new Uint8Array(arrayBuffer));
+
+    if (!mimeType) {
+      return badRequest("Isi file bukan gambar JPG, PNG, atau WebP yang valid.");
+    }
+    if (declared && declared !== mimeType) {
+      return badRequest("Tipe file tidak cocok dengan isinya.");
+    }
 
     const { jobId } = await createGenerationJob({
       userId: user.id,

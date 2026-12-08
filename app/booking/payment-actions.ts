@@ -11,10 +11,8 @@ import {
   markDummyFullPaymentPaid,
   markDummyRefund,
 } from "@/lib/payment/service";
-import {
-  createSnapTransaction,
-  getMidtransConfig,
-} from "@/lib/payment/midtrans";
+import { isDummyPaymentEnabled } from "@/lib/payment/dummy";
+import { createSnapTransaction, getMidtransConfig } from "@/lib/payment/midtrans";
 import { createMidtransOrderId } from "@/lib/booking-shared";
 import { notifyPaymentReceived, notifyBookingStatusChanged } from "@/lib/notifications";
 import { recordPromotionEvent } from "@/lib/promotion";
@@ -23,6 +21,14 @@ export type PaymentActionState = {
   ok: boolean;
   message?: string;
 };
+
+const DUMMY_DISABLED_MESSAGE =
+  "Konfirmasi pembayaran manual dinonaktifkan. Pembayaran diverifikasi admin atau gateway.";
+
+/** Jalur dummy/manual hanya untuk demo; di production wajib verifikasi admin/gateway. */
+function assertDummyEnabled() {
+  if (!isDummyPaymentEnabled()) throw new Error(DUMMY_DISABLED_MESSAGE);
+}
 
 async function getBookingForUser(bookingId: string, userId: string) {
   const admin = createAdminClient();
@@ -37,7 +43,25 @@ async function getBookingForUser(bookingId: string, userId: string) {
   return data;
 }
 
+/**
+ * Catat klaim transfer dari pemilik booking. Status pembayaran TETAP 'menunggu'
+ * dan status booking tidak berubah — hanya admin/gateway tervalidasi yang boleh
+ * menandai lunas. Idempoten: klaim kedua tidak mengubah timestamp.
+ */
+async function recordPaymentClaim(bookingId: string) {
+  const admin = createAdminClient();
+  const { error } = await admin
+    .from("bookings")
+    .update({ payment_claimed_at: new Date().toISOString() })
+    .eq("id", bookingId)
+    .is("payment_claimed_at", null);
+  // Kolom belum ada (migrasi belum diterapkan): klaim tetap tersampaikan lewat
+  // redirect, jadi tidak perlu menggagalkan aksi pengguna.
+  if (error && error.code !== "42703" && error.code !== "PGRST204") throw error;
+}
+
 export async function prepareDummyCheckout(bookingId: string) {
+  assertDummyEnabled();
   const user = await requireAuth();
   const booking = await getBookingForUser(bookingId, user.id);
   if (!booking) throw new Error("Booking tidak ditemukan");
@@ -51,7 +75,11 @@ export async function prepareDummyCheckout(bookingId: string) {
   return payment;
 }
 
-export async function confirmDummyTransfer(formData: FormData): Promise<void> {
+/**
+ * Pemilik booking mengirim klaim transfer. Tidak menandai lunas dan tidak
+ * membuat baris pembayaran apa pun, jadi aman di production.
+ */
+export async function claimManualPayment(formData: FormData): Promise<void> {
   const bookingId = String(formData.get("bookingId") ?? "");
   if (!bookingId) throw new Error("Booking ID diperlukan");
 
@@ -61,30 +89,29 @@ export async function confirmDummyTransfer(formData: FormData): Promise<void> {
   if (booking === "forbidden") throw new Error("Akses ditolak");
   if (booking.cosplayer_id !== user.id) throw new Error("Hanya cosplayer yang dapat mengonfirmasi pembayaran ini");
 
-  await ensureDummyFullPayment(bookingId, Number(booking.total_amount ?? 0));
-  await markDummyFullPaymentPaid({ bookingId });
-
-  // Atribusi promosi tahap akhir (ROI). Unik per booking di DB.
-  if (booking.kameko_id) {
-    void recordPromotionEvent(booking.kameko_id, "booking_paid", { bookingId });
-  }
-
-  // Fire-and-forget notification
-  notifyPaymentReceived(bookingId);
+  await recordPaymentClaim(bookingId);
 
   revalidatePath(`/booking/${bookingId}`);
   revalidatePath(`/booking/${bookingId}/bayar`);
   revalidatePath("/transaksi");
 
-  redirect(`/booking/${bookingId}?paid=1`);
+  redirect(`/booking/${bookingId}/bayar?claim=1`);
 }
 
+/** Alias lama (kompatibilitas): kini hanya mencatat klaim, bukan pelunasan. */
+export async function confirmDummyTransfer(formData: FormData): Promise<void> {
+  return claimManualPayment(formData);
+}
+/**
+ * Simulasi callback gateway dummy. Hanya demo: tetap mencatat klaim, bukan
+ * melunasi. Pelunasan hanya lewat adminVerifyPayment atau webhook tervalidasi.
+ */
 export async function simulateDummyGatewayCallback(formData: FormData): Promise<void> {
-  // Simulasi callback sukses dari "gateway" dummy (untuk demo alur webhook/callback).
-  // Tetap diverifikasi: hanya cosplayer pemilik booking yang boleh memicu simulasi ini.
   const bookingId = String(formData.get("bookingId") ?? "");
   const ref = String(formData.get("ref") ?? "");
   if (!bookingId) throw new Error("Booking ID diperlukan");
+
+  assertDummyEnabled();
 
   const user = await requireAuth();
   const booking = await getBookingForUser(bookingId, user.id);
@@ -92,16 +119,15 @@ export async function simulateDummyGatewayCallback(formData: FormData): Promise<
   if (booking === "forbidden") throw new Error("Akses ditolak");
   if (booking.cosplayer_id !== user.id) throw new Error("Akses ditolak");
 
-  await markDummyFullPaymentPaid({ bookingId, paymentRef: ref || null });
-
-  // Fire-and-forget notification
-  notifyPaymentReceived(bookingId, ref || undefined);
+  await recordPaymentClaim(bookingId);
 
   revalidatePath(`/booking/${bookingId}`);
   revalidatePath(`/booking/${bookingId}/bayar`);
   revalidatePath("/transaksi");
 
-  redirect(`/api/payments/callback?bookingId=${encodeURIComponent(bookingId)}&status=success&ref=${encodeURIComponent(ref || "")}`);
+  redirect(
+    `/api/payments/callback?bookingId=${encodeURIComponent(bookingId)}&status=success&ref=${encodeURIComponent(ref || "")}`
+  );
 }
 
 export async function refundBookingDummy(formData: FormData): Promise<void> {
@@ -113,7 +139,6 @@ export async function refundBookingDummy(formData: FormData): Promise<void> {
 
   await markDummyRefund({ bookingId });
 
-  // Fire-and-forget notification
   notifyBookingStatusChanged(bookingId, "booking_rejected");
 
   revalidatePath(`/booking/${bookingId}`);
@@ -148,7 +173,6 @@ export async function adminVerifyPayment(formData: FormData): Promise<void> {
 
   await markDummyFullPaymentPaid({ bookingId });
 
-  // Konfirmasi booking setelah pembayaran diverifikasi admin
   const { error: uErr } = await admin
     .from("bookings")
     .update({ status: "dikonfirmasi" })
@@ -157,12 +181,10 @@ export async function adminVerifyPayment(formData: FormData): Promise<void> {
 
   if (uErr) throw uErr;
 
-  // Atribusi promosi tahap akhir (ROI).
   if (booking.kameko_id) {
     void recordPromotionEvent(booking.kameko_id, "booking_paid", { bookingId });
   }
 
-  // Fire-and-forget notification
   notifyPaymentReceived(bookingId);
 
   revalidatePath(`/booking/${bookingId}`);
@@ -173,8 +195,8 @@ export async function adminVerifyPayment(formData: FormData): Promise<void> {
 
 /**
  * Cosplayer mengajukan refund dari halaman bayar.
- * Alur dummy: refund langsung ditandai selesai (tanpa antrean persetujuan),
- * mengikuti perilaku refundBookingDummy yang sudah ada.
+ * Refund dicatat lewat markDummyRefund (baris payment refund + status booking),
+ * bukan pelunasan.
  */
 export async function requestDummyRefund(formData: FormData): Promise<void> {
   const bookingId = String(formData.get("bookingId") ?? "");
@@ -188,7 +210,6 @@ export async function requestDummyRefund(formData: FormData): Promise<void> {
 
   await markDummyRefund({ bookingId });
 
-  // Fire-and-forget notification
   notifyBookingStatusChanged(bookingId, "booking_rejected");
 
   revalidatePath(`/booking/${bookingId}`);
@@ -202,6 +223,7 @@ export async function requestDummyRefund(formData: FormData): Promise<void> {
 export async function adminMarkDummyRefund(formData: FormData): Promise<void> {
   return refundBookingDummy(formData);
 }
+
 export type MidtransCheckoutState = {
   ok: boolean;
   message?: string;

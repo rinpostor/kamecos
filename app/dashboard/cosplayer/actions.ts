@@ -5,11 +5,11 @@ import { redirect } from "next/navigation";
 
 import { requireAuth } from "@/lib/auth/guards";
 import type { DashboardActionState, CosplayerDashboardGalleryItem } from "@/lib/cosplayer-dashboard";
-import { markDummyFullPaymentPaid } from "@/lib/payment/service";
 import { createAdminClient } from "@/lib/supabase/admin";
 import { createClient } from "@/lib/supabase/server";
 import { notifyReviewReceived } from "@/lib/notifications";
 import { getGalleryWithSignedUrls } from "@/lib/storage/gallery";
+import { activatePromotionPurchase } from "@/lib/payment/promotion-activation";
 
 const DASHBOARD_PATH = "/dashboard/cosplayer";
 const UUID_PATTERN = /^[0-9a-f]{8}-[0-9a-f]{4}-[1-8][0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$/i;
@@ -169,6 +169,12 @@ export async function cancelCosplayerBooking(
   return success("Booking berhasil dibatalkan.");
 }
 
+/**
+ * Cosplayer MENGKLAIM sudah membayar. Status pembayaran tetap 'menunggu' —
+ * pelunasan hanya lewat admin (adminVerifyPayment) atau webhook gateway yang
+ * signature-nya tervalidasi. Dulu aksi ini langsung memanggil
+ * markDummyFullPaymentPaid sehingga cosplayer bisa melunasi booking sendiri.
+ */
 export async function confirmCosplayerPayment(
   _previous: DashboardActionState,
   formData: FormData,
@@ -178,43 +184,41 @@ export async function confirmCosplayerPayment(
   const bookingId = readId(formData, "bookingId");
   if (!bookingId) return failure("ID booking tidak valid.");
 
-  const supabase = await createClient();
-  const { data: booking, error: bookingError } = await supabase
+  const admin = createAdminClient();
+  const { data: booking, error: bookingError } = await admin
     .from("bookings")
-    .select("id, status")
+    .select("id, status, payment_status, payment_claimed_at")
     .eq("id", bookingId)
     .eq("cosplayer_id", viewer.id)
     .maybeSingle();
 
   if (bookingError || !booking) return failure("Booking tidak ditemukan.");
-  if (booking.status === "dibayar") return success("Pembayaran booking ini sudah tercatat.");
+  if (booking.payment_status === "dibayar") return success("Pembayaran booking ini sudah terverifikasi.");
   if (booking.status !== "dikonfirmasi") {
-    return failure("Pembayaran dapat dikonfirmasi setelah kameko menerima booking.");
+    return failure("Pembayaran dapat diklaim setelah kameko menerima booking.");
+  }
+  if (booking.payment_claimed_at) {
+    return success("Klaim pembayaran sudah terkirim. Menunggu verifikasi admin.");
   }
 
-  try {
-    const result = await markDummyFullPaymentPaid({ bookingId });
-    if (!result.ok) return failure("Pembayaran ini tidak dapat dikonfirmasi karena sudah direfund.");
+  const { error: claimError } = await admin
+    .from("bookings")
+    .update({ payment_claimed_at: new Date().toISOString() })
+    .eq("id", bookingId)
+    .eq("cosplayer_id", viewer.id)
+    .is("payment_claimed_at", null);
 
-    const supabase = await createClient();
-    const { data: updated, error: updateError } = await supabase
-      .from("bookings")
-      .update({ status: "dibayar" })
-      .eq("id", bookingId)
-      .eq("cosplayer_id", viewer.id)
-      .eq("status", "dikonfirmasi")
-      .select("id")
-      .maybeSingle();
-
-    if (updateError) throw updateError;
-    if (!updated) return failure("Booking tidak dapat diperbarui. Coba lagi.");
-  } catch (error) {
-    console.error("Gagal mengonfirmasi pembayaran cosplayer:", error);
-    return failure("Pembayaran belum dapat dikonfirmasi. Coba lagi atau buka halaman pembayaran.");
+  if (claimError) {
+    // Kolom belum ada (migrasi belum diterapkan): tetap beri pesan jelas.
+    if (claimError.code === "42703" || claimError.code === "PGRST204") {
+      return failure("Fitur klaim pembayaran belum tersedia. Hubungi admin.");
+    }
+    console.error("Gagal mencatat klaim pembayaran:", claimError);
+    return failure("Klaim pembayaran belum dapat dikirim. Coba lagi.");
   }
 
   refreshDashboard(bookingId);
-  return success("Pembayaran berhasil dikonfirmasi. Booking kini berstatus dibayar.");
+  return success("Klaim pembayaran terkirim. Kredit booking aktif setelah admin memverifikasi.");
 }
 
 export async function createCosplayerReview(
@@ -838,65 +842,16 @@ export async function adminVerifyCosplayerPromotionPayment(
   const purchaseId = String(formData.get("purchaseId") ?? "").trim();
   if (!purchaseId) return { status: "error", message: "ID pembelian tidak valid." };
 
-  const admin = createAdminClient();
-
-  // Ambil data pembelian
-  const { data: purchase, error: purchaseError } = await admin
-    .from("cosplayer_promotion_purchases")
-    .select("id, cosplayer_id, plan_id, duration_days, price_cents, status")
-    .eq("id", purchaseId)
-    .maybeSingle();
-
-  if (purchaseError || !purchase) {
-    return { status: "error", message: "Data pembelian tidak ditemukan." };
-  }
-
-  if (purchase.status === "paid") {
-    return { status: "success", message: "Pembayaran sudah diverifikasi sebelumnya." };
-  }
-
-  // Update status pembelian
-  const { error: updatePurchaseError } = await admin
-    .from("cosplayer_promotion_purchases")
-    .update({
-      status: "paid",
-      started_at: new Date().toISOString(),
-      ended_at: new Date(Date.now() + purchase.duration_days * 24 * 60 * 60 * 1000).toISOString(),
-    })
-    .eq("id", purchaseId);
-
-  if (updatePurchaseError) {
-    return { status: "error", message: "Gagal memperbarui status pembelian." };
-  }
-
-  // Update profil cosplayer: cosplayer_promoted_until & cosplayer_promoted_since
-  const now = new Date();
-  const endDate = new Date(now.getTime() + purchase.duration_days * 24 * 60 * 60 * 1000);
-
-  const { data: profile } = await admin
-    .from("profiles")
-    .select("cosplayer_promoted_since")
-    .eq("id", purchase.cosplayer_id)
-    .maybeSingle();
-
-  const promotedSince = profile?.cosplayer_promoted_since ?? now.toISOString();
-
-  const { error: profileUpdateError } = await admin
-    .from("profiles")
-    .update({
-      cosplayer_promoted_until: endDate.toISOString(),
-      cosplayer_promoted_since: promotedSince,
-      cosplayer_promoted_scope: "home",
-    })
-    .eq("id", purchase.cosplayer_id);
-
-  if (profileUpdateError) {
-    return { status: "error", message: "Gagal mengaktifkan promosi di profil." };
+  // Satu transaksi: status pembelian + kolom promosi di profil. Sukses hanya
+  // dilaporkan kalau profil benar-benar sudah aktif.
+  const activation = await activatePromotionPurchase("cosplayer", purchaseId);
+  if (!activation.ok) {
+    return { status: "error", message: activation.message };
   }
 
   revalidatePath("/dashboard/cosplayer");
   revalidatePath("/admin");
-  return { status: "success", message: "Pembayaran promosi cosplayer diverifikasi. Promosi aktif selama " + purchase.duration_days + " hari." };
+  return { status: "success", message: activation.message };
 }
 
 /**

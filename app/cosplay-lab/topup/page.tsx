@@ -72,14 +72,17 @@ async function TopupContent({
           </CardHeader>
           <CardContent className="space-y-2">
             {pending.map((t) => {
-              const expired = isPaymentExpired(paymentExpiresAt(t.created_at));
+              // Status HANYA dari DB: klaim tercatat, tapi belum lunas.
+              const expired = !t.claimed_at && isPaymentExpired(paymentExpiresAt(t.created_at));
               return (
                 <div key={t.id} className="flex flex-wrap items-center justify-between gap-3 rounded-lg border p-3 text-sm">
                   <div>
                     <p className="font-medium">{formatRupiah(t.amount_rupiah)} · {t.credit_amount.toLocaleString("id-ID")} kredit</p>
                     <p className="text-xs text-muted-foreground font-mono">{t.reference}</p>
                   </div>
-                  {expired ? (
+                  {t.claimed_at ? (
+                    <Badge variant="secondary">Menunggu verifikasi</Badge>
+                  ) : expired ? (
                     <Badge variant="destructive">Kadaluarsa</Badge>
                   ) : (
                     <Button size="sm" asChild>
@@ -135,7 +138,9 @@ async function TopupContent({
       </div>
 
       <p className="text-xs text-muted-foreground">
-        Pembayaran menggunakan QRIS dinamis. Setelah transfer berhasil, tekan tombol konfirmasi agar kredit masuk ke saldo Anda.
+        Pembayaran menggunakan QRIS dinamis. Setelah transfer berhasil, tekan tombol
+        konfirmasi pembayaran. Kredit ditambahkan ke saldo setelah admin memverifikasi
+        pembayaran Anda.
       </p>
     </div>
   );

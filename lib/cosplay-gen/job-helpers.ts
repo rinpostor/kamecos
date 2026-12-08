@@ -2,6 +2,122 @@ import { createAdminClient } from "@/lib/supabase/admin";
 import type { GenerationRequest, GenerationErrorCode } from "./types";
 import { getActiveProvider } from "./registry";
 
+/** Batas jumlah variasi per job. Dipakai route, server action, dan helper. */
+export const VARIANTS_MIN = 1;
+export const VARIANTS_MAX = 4;
+
+/**
+ * Validasi jumlah variasi dari input pengguna.
+ * Nilai kosong memakai fallback; nilai di luar 1..4 (termasuk negatif) DITOLAK
+ * agar biaya kredit tidak pernah negatif.
+ */
+export function parseVariantCount(value: unknown, fallback = 1): number {
+  if (value === null || value === undefined) return fallback;
+  const raw = typeof value === "number" ? String(value) : String(value).trim();
+  if (!raw) return fallback;
+  if (!/^\d+$/.test(raw)) {
+    throw new Error(`Jumlah variasi harus bilangan bulat ${VARIANTS_MIN}–${VARIANTS_MAX}.`);
+  }
+  const n = Number(raw);
+  if (n < VARIANTS_MIN || n > VARIANTS_MAX) {
+    throw new Error(`Jumlah variasi harus bilangan bulat ${VARIANTS_MIN}–${VARIANTS_MAX}.`);
+  }
+  return n;
+}
+
+/** Batas ukuran foto input, sama dengan batas di UI. */
+export const MAX_INPUT_IMAGE_BYTES = 10 * 1024 * 1024;
+
+export const ALLOWED_INPUT_IMAGE_MIMES = ["image/jpeg", "image/png", "image/webp"] as const;
+
+export type AllowedImageMime = (typeof ALLOWED_INPUT_IMAGE_MIMES)[number];
+
+/**
+ * Deteksi format gambar dari magic bytes. MIME dari klien bisa dipalsukan
+ * (SVG berlabel PNG, byte acak, dsb), jadi isi file yang menentukan.
+ */
+export function sniffImageMime(bytes: Uint8Array): AllowedImageMime | null {
+  if (bytes.length >= 8 && bytes[0] === 0x89 && bytes[1] === 0x50 && bytes[2] === 0x4e && bytes[3] === 0x47) {
+    return "image/png";
+  }
+  if (bytes.length >= 3 && bytes[0] === 0xff && bytes[1] === 0xd8 && bytes[2] === 0xff) {
+    return "image/jpeg";
+  }
+  if (
+    bytes.length >= 12 &&
+    bytes[0] === 0x52 && bytes[1] === 0x49 && bytes[2] === 0x46 && bytes[3] === 0x46 &&
+    bytes[8] === 0x57 && bytes[9] === 0x45 && bytes[10] === 0x42 && bytes[11] === 0x50
+  ) {
+    return "image/webp";
+  }
+  return null;
+}
+
+/** Biaya total = biaya satuan (dari DB) x variasi; tidak pernah negatif. */
+export function totalCreditCost(unitCost: number | null | undefined, variants: number): number {
+  const unit = Math.max(0, Math.trunc(Number(unitCost ?? 0)));
+  return unit * Math.max(VARIANTS_MIN, Math.min(VARIANTS_MAX, Math.trunc(variants)));
+}
+
+/** Ambil pesan ramah dari error RPC debit kredit atomik. */
+function creditErrorMessage(error: { message?: string }): string | null {
+  const msg = error.message ?? "";
+  const m = /KREDIT_TIDAK_CUKUP\|(\d+)\|(\d+)/.exec(msg);
+  if (!m) return null;
+  const need = Number(m[1]).toLocaleString("id-ID");
+  const balance = Number(m[2]).toLocaleString("id-ID");
+  return `Kredit tidak cukup. Butuh ${need} kredit, tersisa ${balance}.`;
+}
+
+/**
+ * Debit kredit lewat RPC atomik (row lock per user). Saldo tidak bisa negatif.
+ * Fallback ke jalur lama (cek saldo + insert) hanya bila RPC belum diterapkan.
+ */
+export async function debitCredit(params: {
+  userId: string;
+  amount: number;
+  reference: string;
+  generationId: string;
+  description: string;
+}): Promise<void> {
+  const admin = createAdminClient();
+  const { error } = await admin.rpc("debit_credit_for_generation", {
+    p_user_id: params.userId,
+    p_amount: params.amount,
+    p_reference: params.reference,
+    p_generation_id: params.generationId,
+    p_description: params.description,
+  });
+
+  if (!error) return;
+
+  // RPC belum ada (migrasi belum diterapkan): pakai jalur lama.
+  if (error.code === "42883" || error.code === "PGRST202") {
+    const { data: balanceData, error: balanceError } = await admin.rpc("get_user_credit_balance", {
+      p_user_id: params.userId,
+    });
+    if (balanceError) throw balanceError;
+    const balance = (balanceData as number | null) ?? 0;
+    if (balance < params.amount) {
+      throw new Error(
+        `Kredit tidak cukup. Butuh ${params.amount.toLocaleString("id-ID")} kredit, tersisa ${balance.toLocaleString("id-ID")}.`
+      );
+    }
+    const { error: ledgerError } = await admin.from("credit_ledger").insert({
+      user_id: params.userId,
+      kind: "generate",
+      amount: -params.amount,
+      reference: params.reference,
+      generation_id: params.generationId,
+      description: params.description,
+    });
+    if (ledgerError) throw ledgerError;
+    return;
+  }
+
+  throw new Error(creditErrorMessage(error) ?? error.message);
+}
+
 /**
  * Helper untuk membuat job generasi (dipakai route handler & edge function).
  * Menangani: validasi gaya + saldo, upload foto input ke bucket privat,
@@ -38,29 +154,38 @@ export async function createGenerationJob(params: {
     "cosplay portrait, high detail, cinematic lighting";
   const finalNegative = params.negativePrompt?.trim() || style.negative_prompt || null;
 
-  const variants = params.variants ?? 1;
-  const creditCost = (style.credit_cost ?? 3000) * variants;
+  // Validasi isi file di jalur bersama: semua pemanggil (route & server
+  // action) dapat proteksi yang sama.
+  if (params.inputImageBuffer.byteLength === 0) {
+    throw new Error("Foto kosong. Pilih file lain.");
+  }
+  if (params.inputImageBuffer.byteLength > MAX_INPUT_IMAGE_BYTES) {
+    throw new Error("Ukuran file terlalu besar. Maksimal 10 MB.");
+  }
+  const detectedMime = sniffImageMime(params.inputImageBuffer);
+  if (!detectedMime) {
+    throw new Error("Isi file bukan gambar JPG, PNG, atau WebP yang valid.");
+  }
+  const declaredMime = (params.inputImageMime || "").toLowerCase();
+  if (declaredMime && declaredMime !== detectedMime) {
+    throw new Error("Tipe file tidak cocok dengan isinya.");
+  }
+  const inputImageMime: AllowedImageMime = detectedMime;
 
-  // Cek saldo kredit user.
-  const { data: balanceData, error: balanceError } = await admin.rpc("get_user_credit_balance", {
-    p_user_id: params.userId,
-  });
-  if (balanceError) throw balanceError;
-  const balance = (balanceData as number | null) ?? 0;
-  if (balance < creditCost) {
-    throw new Error(
-      `Kredit tidak cukup. Butuh ${creditCost.toLocaleString("id-ID")} kredit, tersisa ${balance.toLocaleString("id-ID")}.`
-    );
+  const variants = parseVariantCount(params.variants, 1);
+  const creditCost = totalCreditCost(style.credit_cost, variants);
+  if (creditCost <= 0) {
+    throw new Error("Biaya kredit gaya ini tidak valid. Hubungi admin.");
   }
 
   // Upload foto input ke bucket privat.
-  const ext = params.inputImageMime === "image/png" ? "png" : params.inputImageMime === "image/webp" ? "webp" : "jpg";
+  const ext = inputImageMime === "image/png" ? "png" : inputImageMime === "image/webp" ? "webp" : "jpg";
   const inputImagePath = `${params.userId}/${Date.now()}-${Math.random().toString(36).slice(2, 8)}.${ext}`;
 
   const { error: uploadError } = await admin.storage
     .from("cosplay-inputs")
     .upload(inputImagePath, params.inputImageBuffer, {
-      contentType: params.inputImageMime,
+      contentType: inputImageMime,
       upsert: false,
     });
 
@@ -75,7 +200,7 @@ export async function createGenerationJob(params: {
       user_id: params.userId,
       style_id: params.styleId,
       input_image_path: inputImagePath,
-      input_mime_type: params.inputImageMime,
+      input_mime_type: inputImageMime,
       prompt: finalPrompt,
       negative_prompt: finalNegative,
       seed: params.seed ?? null,
@@ -91,19 +216,20 @@ export async function createGenerationJob(params: {
     throw jobError;
   }
 
-  const { error: ledgerError } = await admin.from("credit_ledger").insert({
-    user_id: params.userId,
-    kind: "generate",
-    amount: -creditCost,
-    reference: `generate:${job.id}:${Date.now()}`,
-    generation_id: job.id,
-    description: `Generate ${style.id} x${variants}`,
-  });
-
-  if (ledgerError) {
+  // Debit atomik (row lock per user) supaya saldo tidak bisa negatif saat
+  // dua request berjalan bersamaan.
+  try {
+    await debitCredit({
+      userId: params.userId,
+      amount: creditCost,
+      reference: `generate:${job.id}`,
+      generationId: job.id,
+      description: `Generate ${style.name} x${variants}`,
+    });
+  } catch (debitError) {
     await admin.from("cosplay_generations").delete().eq("id", job.id);
     await admin.storage.from("cosplay-inputs").remove([inputImagePath]);
-    throw ledgerError;
+    throw debitError;
   }
 
   return { jobId: job.id, creditCost };
@@ -138,7 +264,15 @@ export async function processGenerationJob(jobId: string): Promise<void> {
   }
 
   // 2. Update status -> processing
-  await admin.from("cosplay_generations").update({ status: "processing" }).eq("id", jobId);
+  const { error: processingError } = await admin
+    .from("cosplay_generations")
+    .update({ status: "processing" })
+    .eq("id", jobId);
+  if (processingError) {
+    // Tanpa status processing, job bisa diproses dua kali oleh worker lain.
+    console.error(`[cosplay-gen] Gagal set processing job ${jobId}:`, processingError);
+    throw new Error(`Gagal memperbarui status job: ${processingError.message}`);
+  }
 
   try {
     // 3. Baca input image dari storage
@@ -191,8 +325,9 @@ export async function processGenerationJob(jobId: string): Promise<void> {
       });
     }
 
-    // 7. Update job -> succeeded
-    await admin
+    // 7. Update job -> succeeded. Supabase mengembalikan error sebagai NILAI,
+    // bukan exception: tanpa dicek, job bisa tertahan 'processing' selamanya.
+    const { error: successError } = await admin
       .from("cosplay_generations")
       .update({
         status: "succeeded",
@@ -205,6 +340,11 @@ export async function processGenerationJob(jobId: string): Promise<void> {
       })
       .eq("id", jobId);
 
+    if (successError) {
+      console.error(`[cosplay-gen] Gagal menandai succeeded job ${jobId}:`, successError);
+      throw new Error(`Gagal menyimpan hasil generasi: ${successError.message}`);
+    }
+
     console.log(`[cosplay-gen] Job ${jobId} succeeded (${result.images.length} images, ${durationMs}ms)`);
   } catch (error) {
     // Handle error
@@ -213,7 +353,7 @@ export async function processGenerationJob(jobId: string): Promise<void> {
 
     console.error(`[cosplay-gen] Job ${jobId} failed:`, error);
 
-    await admin
+    const { error: failError } = await admin
       .from("cosplay_generations")
       .update({
         status: "failed",
@@ -223,15 +363,45 @@ export async function processGenerationJob(jobId: string): Promise<void> {
       })
       .eq("id", jobId);
 
-    // Refund kredit kalau gagal & credit_cost > 0
+    if (failError) {
+      console.error(`[cosplay-gen] Gagal menandai failed job ${jobId}:`, failError);
+    }
+
+    // Refund kredit kalau gagal & credit_cost > 0. Dipanggil walau update
+    // status di atas gagal: refund_credit menolak kalau status bukan 'failed',
+    // jadi aman dan bisa diulang.
     if (job.credit_cost > 0) {
-      try {
-        await admin.rpc("refund_credit", { p_generation_id: jobId });
-      } catch (e) {
-        console.error(`Refund gagal untuk job ${jobId}:`, e);
+      const refund = await refundGenerationCredit(jobId);
+      if (!refund.ok) {
+        // Job tetap failed & kredit belum kembali: tandai jelas supaya bisa
+        // direkonsiliasi (panggil refundGenerationCredit(jobId) lagi).
+        console.error(`[cosplay-gen] REFUND_PENDING job ${jobId}: ${refund.message}`);
       }
     }
+
+    // Lempar supaya pemanggil (Edge Function/route) tahu job gagal, bukan
+    // menganggap proses selesai normal.
+    if (failError) {
+      throw new Error(`Job gagal dan status gagal tidak tersimpan: ${failError.message}`);
+    }
   }
+}
+
+/**
+ * Kembalikan kredit untuk job yang sudah berstatus failed. Idempoten (refund
+ * memakai reference unik per generation), jadi aman dipanggil ulang saat
+ * rekonsiliasi. Error Supabase berupa NILAI, bukan exception — selalu dicek.
+ */
+export async function refundGenerationCredit(
+  jobId: string
+): Promise<{ ok: true } | { ok: false; message: string }> {
+  const admin = createAdminClient();
+  const { error } = await admin.rpc("refund_credit", { p_generation_id: jobId });
+  if (error) {
+    console.error(`[cosplay-gen] Refund gagal untuk job ${jobId}:`, error);
+    return { ok: false, message: `${error.code ?? "error"}: ${error.message}` };
+  }
+  return { ok: true };
 }
 
 /**

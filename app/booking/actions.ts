@@ -24,12 +24,6 @@ export type BookingFormState = {
   redirectTo?: string;
 };
 
-function parseNum(v: FormDataEntryValue | null) {
-  if (v == null) return null;
-  const n = Number(String(v));
-  return Number.isFinite(n) ? n : null;
-}
-
 export async function createBooking(
   _prev: BookingFormState | null,
   formData: FormData
@@ -62,9 +56,10 @@ export async function createBooking(
   const kamekoId = String(formData.get("kamekoId") ?? "");
   const packageId = String(formData.get("packageId") ?? "");
   const slotDate = String(formData.get("slotDate") ?? "");
-  const startTime = normalizeTimeInput(String(formData.get("startTime") ?? ""));
-  const endTime = normalizeTimeInput(String(formData.get("endTime") ?? ""));
-  const totalAmount = parseNum(formData.get("totalAmount"));
+  // Jam mentah dari form divalidasi dulu; normalisasi baru setelah itu supaya
+  // input rusak seperti "99:99" ditolak, bukan diam-diam jadi null.
+  const startTimeRaw = String(formData.get("startTime") ?? "").trim();
+  const endTimeRaw = String(formData.get("endTime") ?? "").trim();
   const brief = String(formData.get("brief") ?? "").trim() || null;
   // Dummy sementara: semua metode diarahkan ke transfer bank (nomor rekening).
   // Nanti diganti integrasi payment gateway.
@@ -72,7 +67,7 @@ export async function createBooking(
   const dbReady = String(formData.get("dbReady") ?? "") === "1";
   const source = String(formData.get("source") ?? "");
 
-  if (!kamekoId || !packageId || !slotDate || !totalAmount || totalAmount <= 0) {
+  if (!kamekoId || !packageId || !slotDate) {
     return { ok: false, message: "Data booking belum lengkap." };
   }
 
@@ -102,9 +97,58 @@ export async function createBooking(
   if (isPastDate(slotDate)) {
     return { ok: false, message: "Tanggal booking tidak boleh di masa lalu." };
   }
+
+  // Jam: kosong = fleksibel (boleh). Terisi tapi tidak valid = tolak.
+  // normalizeTimeInput mengembalikan null untuk input rusak seperti "99:99",
+  // jadi null hanya boleh diterima kalau input memang kosong.
+  const startTime = normalizeTimeInput(startTimeRaw);
+  const endTime = normalizeTimeInput(endTimeRaw);
+
+  if (startTimeRaw && !startTime) {
+    return { ok: false, message: "Format jam mulai tidak valid (gunakan HH:MM)." };
+  }
+  if (endTimeRaw && !endTime) {
+    return { ok: false, message: "Format jam selesai tidak valid (gunakan HH:MM)." };
+  }
+
   const timeCheck = isValidTimeRange(startTime, endTime);
   if (!timeCheck.ok) {
     return { ok: false, message: timeCheck.reason ?? "Jam booking tidak valid." };
+  }
+
+  // ------------------------------------------------------------------
+  // Harga TIDAK PERNAH dari browser. Ambil paket aktif dari DB dan pakai
+  // harga di sana. KamekoId pada booking juga dipastikan konsisten.
+  // ------------------------------------------------------------------
+  const priceClient = createAdminClient();
+  const { data: pkg, error: pkgError } = await priceClient
+    .from("packages")
+    .select("id, price, is_active")
+    .eq("id", packageId)
+    .maybeSingle();
+
+  if (pkgError) {
+    console.error("[booking] gagal membaca paket:", pkgError);
+    return { ok: false, message: "Gagal memuat data paket. Coba lagi." };
+  }
+  if (!pkg || pkg.is_active === false) {
+    return { ok: false, message: "Paket tidak ditemukan atau sudah tidak aktif." };
+  }
+  const packagePrice = Number(pkg.price ?? 0);
+  if (!Number.isFinite(packagePrice) || packagePrice <= 0) {
+    return { ok: false, message: "Harga paket belum diatur. Hubungi admin." };
+  }
+  const totalAmount = packagePrice;
+
+  // Fotografer harus ada dan aktif; paket berlaku platform-wide sehingga cukup
+  // memastikan kamekoId valid (bukan milik paket).
+  const { data: kameko } = await priceClient
+    .from("profiles")
+    .select("id, role")
+    .eq("id", kamekoId)
+    .maybeSingle();
+  if (!kameko || kameko.role !== "kameko") {
+    return { ok: false, message: "Fotografer tidak ditemukan. Muat ulang halaman lalu coba lagi." };
   }
 
   // ------------------------------------------------------------------

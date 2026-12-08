@@ -4,6 +4,18 @@ import { CosplayLabPanel } from "./cosplaylab-panel";
 
 type DbRow = Record<string, unknown>;
 
+type CosplayTopup = {
+  id: string;
+  user_id: string;
+  package_id: string | null;
+  amount_rupiah: number;
+  credit_amount: number;
+  reference: string;
+  status: string;
+  created_at: string;
+  paid_at: string | null;
+};
+
 /**
  * Server component yang memuat data Cosplay Lab dari DB lewat service role.
  * Tabel/RPC masih belum tersedia sebelum migrasi 0023 diapply — fetch dibungkus
@@ -12,7 +24,7 @@ type DbRow = Record<string, unknown>;
 export default async function CosplayLabDataPanel() {
   const admin = createAdminClient();
 
-  const [stylesRes, generationsRes, profilesRes] = await Promise.all([
+  const [stylesRes, generationsRes, profilesRes, topupsRes] = await Promise.all([
     admin.from("cosplay_styles").select("*").order("sort_order", { ascending: true }),
     admin
       .from("cosplay_generations")
@@ -20,11 +32,13 @@ export default async function CosplayLabDataPanel() {
       .order("created_at", { ascending: false })
       .limit(200),
     admin.from("profiles").select("id, full_name, email").order("created_at", { ascending: false }),
+    admin.from("credit_topups").select("*").order("created_at", { ascending: false }).limit(200),
   ]);
 
   const stylesResData = (stylesRes.data ?? []) as DbRow[];
   const generationsResData = (generationsRes.data ?? []) as DbRow[];
   const profilesResData = (profilesRes.data ?? []) as DbRow[];
+  const topupsResData = (topupsRes.data ?? []) as DbRow[];
 
   const get = (row: DbRow, key: string): unknown => row[key];
 
@@ -67,5 +81,17 @@ export default async function CosplayLabDataPanel() {
       ledger: [], // diisi RPC credit_ledger setelah migrasi 0023
     }));
 
-  return <CosplayLabPanel styles={styles} generations={generations} users={users} />;
+  const topups: CosplayTopup[] = topupsResData.map((t) => ({
+    id: String(get(t, "id") ?? ""),
+    user_id: String(get(t, "user_id") ?? ""),
+    package_id: (get(t, "package_id") as string) ?? null,
+    amount_rupiah: Number(get(t, "amount_rupiah") ?? 0),
+    credit_amount: Number(get(t, "credit_amount") ?? 0),
+    reference: String(get(t, "reference") ?? ""),
+    status: String(get(t, "status") ?? "pending"),
+    created_at: String(get(t, "created_at") ?? ""),
+    paid_at: (get(t, "paid_at") as string) ?? null,
+  }));
+
+  return <CosplayLabPanel styles={styles} generations={generations} users={users} topups={topups} />;
 }

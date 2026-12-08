@@ -745,6 +745,60 @@ export async function topupCredit(formData: FormData) {
   });
 }
 
+
+/**
+ * Konfirmasi transfer manual: admin memverifikasi dana sudah masuk rekening
+ * merchant, lalu menandai topup sebagai 'paid' dan kredit sudah masuk.
+ * Ini menggabungkan dua aksi:
+ * 1. Update credit_topups.status = 'paid' + paid_at
+ * 2. Insert ke credit_ledger (sekaligus idempotent per reference)
+ */
+export async function confirmTopup(formData: FormData) {
+  await performAdminAction("cosplaylab", "Topup berhasil dikonfirmasi dan kredit ditambahkan.", async (admin) => {
+    const topupId = formData.get("topupId") as string;
+    if (!topupId) throw new Error("ID topup diperlukan.");
+
+    // Ambil data topup yang akan dikonfirmasi
+    const { data: topup, error: topupError } = await admin
+      .from("credit_topups")
+      .select("id, user_id, amount_rupiah, credit_amount, reference, status")
+      .eq("id", topupId)
+      .maybeSingle();
+    if (topupError) throw topupError;
+    if (!topup) throw new Error("Topup tidak ditemukan.");
+    if (topup.status === "paid") {
+      throw new Error("Topup sudah pernah dikonfirmasi.");
+    }
+
+    // Idempotent: cek dulu di credit_ledger
+    const { data: existingLedger, error: ledgerCheckError } = await admin
+      .from("credit_ledger")
+      .select("id")
+      .eq("reference", `topup:${topup.reference}`)
+      .maybeSingle();
+    if (ledgerCheckError) throw ledgerCheckError;
+
+    // Jika belum ada di ledger, insert
+    if (!existingLedger) {
+      const { error: ledgerError } = await admin.from("credit_ledger").insert({
+        user_id: topup.user_id,
+        kind: "topup",
+        amount: topup.credit_amount,
+        reference: `topup:${topup.reference}`,
+        description: `Topup dikonfirmasi admin: Rp ${topup.amount_rupiah.toLocaleString("id-ID")}`,
+      });
+      if (ledgerError) throw ledgerError;
+    }
+
+    // Update status topup jadi paid
+    const { error: updateError } = await admin
+      .from("credit_topups")
+      .update({ status: "paid", paid_at: new Date().toISOString() })
+      .eq("id", topupId)
+      .eq("status", "pending");
+    if (updateError) throw updateError;
+  });
+}
 export async function updateUserRole(formData: FormData) {
   await performAdminAction("pengguna", "Peran pengguna berhasil diperbarui.", async (admin, currentAdmin) => {
     const id = requiredId(formData);

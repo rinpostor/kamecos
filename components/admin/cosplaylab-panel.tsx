@@ -8,6 +8,7 @@ import { Input } from "@/components/ui/input";
 import { Textarea } from "@/components/ui/textarea";
 
 import {
+  confirmTopup,
   createCosplayStyle,
   deleteCosplayStyle,
   deleteGeneration,
@@ -61,6 +62,18 @@ type CreditLedgerRow = {
   amount: number;
   reference: string | null;
   created_at: string;
+};
+
+type CosplayTopup = {
+  id: string;
+  user_id: string;
+  package_id: string | null;
+  amount_rupiah: number;
+  credit_amount: number;
+  reference: string;
+  status: string;
+  created_at: string;
+  paid_at: string | null;
 };
 
 /* ------------------------------------------------------------------ */
@@ -501,26 +514,94 @@ export function CreditPanel({ users }: { users: UserCredit[] }) {
 }
 
 /* ------------------------------------------------------------------ */
-/* Panel utama dengan 3 tab internal                                   */
+/* Panel: Konfirmasi Topup QRIS                                        */
 /* ------------------------------------------------------------------ */
 
-type TabId = "styles" | "generations" | "credits";
+export function TopupConfirmationPanel({ topups }: { topups?: CosplayTopup[] }) {
+  const pendingTopups = topups?.filter((t) => t.status === "pending") || [];
+
+  if (pendingTopups.length === 0) {
+    return (
+      <section>
+        <PanelHeading
+          title="Konfirmasi Topup"
+          description="Lihat dan konfirmasi transfer manual QRIS yang menunggu verifikasi."
+        />
+        <EmptyState
+          title="Tidak ada topup pending"
+          description="Semua topup sudah dikonfirmasi atau tidak ada yang menunggu."
+        />
+      </section>
+    );
+  }
+
+  return (
+    <section>
+      <PanelHeading
+        title="Konfirmasi Topup"
+        description="Lihat dan konfirmasi transfer manual QRIS yang menunggu verifikasi."
+      />
+      <div className="space-y-3">
+        {pendingTopups.map((t) => (
+          <Card key={t.id} className="gap-0 py-0 shadow-none">
+            <CardContent className="p-5 sm:p-6">
+              <div className="flex flex-col gap-3 sm:flex-row sm:items-start sm:justify-between">
+                <div className="min-w-0">
+                  <h3 className="text-lg font-semibold">{t.reference}</h3>
+                  <p className="mt-1 text-sm text-muted-foreground">
+                    User: {t.user_id.slice(0, 8)} • Jumlah: {formatCurrency(t.amount_rupiah)}
+                  </p>
+                  <p className="mt-1 text-sm text-muted-foreground">
+                    Kredit: {formatCurrency(t.credit_amount)} • Dibuat: {formatGenDate(t.created_at)}
+                  </p>
+                </div>
+                <form action={confirmTopup} className="inline">
+                  <input type="hidden" name="topupId" value={t.id} />
+                  <SubmitButton
+                    className="min-h-11 h-9 px-3 text-xs"
+                    pendingLabel="Memproses..."
+                    confirmMessage={`Konfirmasi topup ${t.reference}? Kredit ${formatCurrency(
+                      t.credit_amount
+                    )} akan ditambahkan ke wallet user.`}
+                  >
+                    Konfirmasi
+                  </SubmitButton>
+                </form>
+              </div>
+            </CardContent>
+          </Card>
+        ))}
+      </div>
+    </section>
+  );
+}
+
+/* ------------------------------------------------------------------ */
+/* Panel utama dengan 4 tab internal                                   */
+/* ------------------------------------------------------------------ */
+
+type TabId = "styles" | "generations" | "credits" | "topups";
 
 const TAB_LABELS: Record<TabId, string> = {
   styles: "Katalog Gaya",
   generations: "Moderasi Generasi",
   credits: "Kredit Pengguna",
+  topups: "Konfirmasi Topup",
+};
+
+type CosplayLabPanelProps = {
+  styles?: CosplayStyle[];
+  generations?: CosplayGeneration[];
+  users?: UserCredit[];
+  topups?: CosplayTopup[];
 };
 
 export function CosplayLabPanel({
   styles = [],
   generations = [],
   users = [],
-}: {
-  styles?: CosplayStyle[];
-  generations?: CosplayGeneration[];
-  users?: UserCredit[];
-} = {}) {
+  topups = [],
+}: CosplayLabPanelProps = {}) {
   const [activeTab, setActiveTab] = useState<TabId>("styles");
 
   /* Data di-load via REST service-role di sisi server melalui props;
@@ -558,6 +639,7 @@ export function CosplayLabPanel({
       {activeTab === "styles" && <StyleCatalogPanel styles={styles} />}
       {activeTab === "generations" && <GenerationModerationPanel generations={generations} />}
       {activeTab === "credits" && <CreditPanel users={users} />}
+      {activeTab === "topups" && <TopupConfirmationPanel topups={topups} />}
     </section>
   );
 }

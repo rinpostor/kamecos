@@ -34,8 +34,10 @@ function formatDate(value: string | null) {
   }).format(d);
 }
 
-function formatCurrency(cents: number) {
-  return "Rp " + (cents / 100).toLocaleString("id-ID");
+// Menerima RUPIAH. Pemanggil sudah mengonversi price_cents (sen) ke rupiah
+// lewat /100; jangan dibagi 100 lagi.
+function formatCurrency(rupiah: number) {
+  return "Rp " + rupiah.toLocaleString("id-ID");
 }
 
 function formatRelativeDate(value: string | null) {

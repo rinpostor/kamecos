@@ -96,8 +96,10 @@ async function KamekoDashboardContent() {
   const supabase = await createClient();
   const [profileResult, bookingsResult, availabilityResult, portfolioResult, packagesResult, walletResult, reviewsResult, galleryResult] =
     await Promise.all([
+      // Kolom rekening hanya bisa dibaca pemilik lewat view privat; SELECT
+      // langsung ke profiles untuk kolom itu sudah dicabut (RLS privacy).
       supabase
-        .from("profiles")
+        .from("profile_private_view")
         .select("id, full_name, handle, avatar_url, city, bio, styles, is_verified, rating_avg, rating_count, bank_name, bank_account_number, bank_account_name")
         .eq("id", viewer.id)
         .maybeSingle(),

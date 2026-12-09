@@ -31,7 +31,7 @@ export default async function CosplayLabDataPanel() {
       .select("*")
       .order("created_at", { ascending: false })
       .limit(200),
-    admin.from("profiles").select("id, full_name, email").order("created_at", { ascending: false }),
+    admin.from("profiles").select("id, full_name").order("created_at", { ascending: false }),
     admin.from("credit_topups").select("*").order("created_at", { ascending: false }).limit(200),
   ]);
 

@@ -56,3 +56,5 @@ Marketplace web untuk menghubungkan **cosplayer** dan **fotografer cosplay (Kame
 
 - Tanpa konfigurasi Supabase, beberapa bagian dapat memakai data seed/fallback; fitur yang bergantung DB/auth memerlukan kredensial yang valid.
 - Pembayaran saat ini menggunakan alur/instruksi **dummy** untuk keperluan pengembangan.
+- **Vercel Analytics & Domain**: Aktifkan analytics di Vercel Dashboard → Settings → Analytics. Tambahkan domain **kamecos.web.id** ke project Vercel (Settings → Domains). Lihat page view di https://vercel.com/analytics. Pastikan HTTPS aktif untuk domain kamecos.web.id.
+- **Proxy List (from free-proxy-list.json)**: 30+ proxy Indonesia terbaru tersimpan di `free-proxy-list.json` (root repository). Proxy berformat `protocol://ip:port` (http/https/socks5). Untuk penggunaan lokal: set environment variable `HTTP_PROXY` atau `ALL_PROXY`. Catatan: proxy gratis memiliki uptime terlimit; gunakan untuk development/testing saja.

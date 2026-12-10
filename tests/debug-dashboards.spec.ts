@@ -1,4 +1,4 @@
-import { test, expect } from './fixtures';
+import { test } from './fixtures';
 import { login } from './utils/auth';
 
 test.describe('Debug Kameko Dashboard', () => {

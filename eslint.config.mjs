@@ -12,9 +12,13 @@ const eslintConfig = defineConfig([
     "out/**",
     "build/**",
     "next-env.d.ts",
-    // Artefak pengujian lokal + skrip helper sekali pakai.
+    // Artefak lokal (worktree agen, laporan Playwright) + skrip helper sekali pakai.
     // Selaras dengan .gitignore: bukan kode aplikasi, tidak ikut repo.
+    ".cindy-worktrees/**",
+    "playwright-report/**",
+    "test-results/**",
     "tmp/**",
+    "scripts/**",
     "check-*.js",
     "check-*.mjs",
     "create-test-*.js",

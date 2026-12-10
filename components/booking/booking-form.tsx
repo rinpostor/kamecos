@@ -314,6 +314,7 @@ export function BookingForm({
                 placeholder="Catatan awal yang ingin disampaikan ke fotografer. Detail lokasi dan konsep disesuaikan nanti via obrolan setelah pembayaran."
                 value={brief}
                 onChange={(e) => setBrief(e.target.value)}
+                maxLength={1000}
                 rows={4}
               />
             </div>

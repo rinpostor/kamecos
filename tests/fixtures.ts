@@ -1,5 +1,4 @@
 import { test as base, type Page } from '@playwright/test';
-import type { User } from '@supabase/supabase-js';
 
 // Test user fixtures - created in Supabase Auth
 export const testUsers = {
@@ -32,14 +31,14 @@ type TestFixtures = {
 };
 
 export const test = base.extend<TestFixtures>({
-  authenticatedPage: async ({ page }, use) => {
+  authenticatedPage: async ({ page }, provide) => {
     // This fixture would log in a user and return the authenticated page
     // For now, we'll just return the page - actual auth would be implemented
     // based on the app's auth mechanism (Supabase Auth)
-    await use(page);
+    await provide(page);
   },
-  user: async ({}, use) => {
-    await use(testUsers.cosplayer);
+  user: async ({}, provide) => {
+    await provide(testUsers.cosplayer);
   },
 });
 

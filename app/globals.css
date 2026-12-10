@@ -372,10 +372,12 @@ figcaption {
 .hero-bleed {
   position: absolute;
   inset: 0;
+  pointer-events: none;
 }
 .hero-veil {
   position: absolute;
   inset: 0;
+  pointer-events: none;
   background: linear-gradient(
     180deg,
     rgba(18, 13, 36, 0.5) 0%,

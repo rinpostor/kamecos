@@ -61,6 +61,12 @@ export async function createBooking(
   const startTimeRaw = String(formData.get("startTime") ?? "").trim();
   const endTimeRaw = String(formData.get("endTime") ?? "").trim();
   const brief = String(formData.get("brief") ?? "").trim() || null;
+  if (brief && brief.length > 1000) {
+    return {
+      ok: false,
+      message: "Catatan awal maksimal 1.000 karakter.",
+    };
+  }
   // Dummy sementara: semua metode diarahkan ke transfer bank (nomor rekening).
   // Nanti diganti integrasi payment gateway.
   const paymentMethod = String(formData.get("paymentMethod") ?? "bank_transfer");

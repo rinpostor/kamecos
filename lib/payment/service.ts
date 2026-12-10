@@ -4,6 +4,7 @@ import { createAdminClient } from "@/lib/supabase/admin";
 import { createPaymentRef, DUMMY_PAYMENT_PROVIDER } from "@/lib/payment/dummy";
 import { releaseBookingSlot } from "@/lib/booking";
 import { isSlotReleasingStatus } from "@/lib/booking-shared";
+import { PAYMENT_WINDOW_MINUTES } from "@/lib/payment/expiry";
 
 export type PaymentStatus = "menunggu" | "dibayar" | "dikembalikan";
 
@@ -359,6 +360,19 @@ export async function getPaymentByRef(ref: string) {
     .maybeSingle();
   if (error) throw error;
   return (data as PaymentRow | null) ?? null;
+}
+
+/**
+ * Perpanjang jendela bayar sebuah payment dari sekarang. Dipakai halaman bayar
+ * saat QRIS kedaluwarsa supaya booking tidak menggantung tanpa jalur bayar.
+ */
+export async function extendPaymentWindow(paymentId: string, minutes = PAYMENT_WINDOW_MINUTES): Promise<void> {
+  if (!paymentId) return;
+  const admin = createAdminClient();
+  await admin
+    .from("payments")
+    .update({ expires_at: new Date(Date.now() + minutes * 60 * 1000).toISOString() })
+    .eq("id", paymentId);
 }
 
 /**

@@ -2,6 +2,7 @@ import "server-only";
 
 import { createAdminClient } from "@/lib/supabase/admin";
 import { MAX_PROMOTED_SLOTS, isPromotionActive, type PromotedMetrics } from "@/lib/promotion-shared";
+import { ownedAvatarUrl } from "@/lib/storage/avatar";
 export { clickThroughRate } from "@/lib/promotion-shared";
 export type { PromotedMetrics } from "@/lib/promotion-shared";
 
@@ -96,7 +97,7 @@ export async function getPromotedKameko(
         handle: row.handle,
         city: row.city,
         bio: row.bio,
-        avatarUrl: row.avatar_url,
+        avatarUrl: ownedAvatarUrl(row.avatar_url, row.id),
         rating: Number(row.rating_avg ?? 0),
         reviewCount: Number(row.rating_count ?? 0),
         styles: Array.isArray(row.styles) ? row.styles : [],

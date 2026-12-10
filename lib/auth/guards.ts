@@ -3,6 +3,7 @@ import "server-only";
 import { redirect } from "next/navigation";
 
 import { createClient } from "@/lib/supabase/server";
+import { ownedAvatarUrl } from "@/lib/storage/avatar";
 import { dashboardPathForRole, type UserRole } from "@/lib/auth/roles";
 
 export type AuthedProfile = {
@@ -56,7 +57,7 @@ export async function getAuthProfile(): Promise<AuthedProfile | null> {
     role: (profile?.role as UserRole) ?? "cosplayer",
     full_name: (profile?.full_name as string | null) ?? null,
     handle: (profile?.handle as string | null) ?? null,
-    avatar_url: (profile?.avatar_url as string | null) ?? null,
+    avatar_url: ownedAvatarUrl(profile?.avatar_url as string | null, user.id),
   };
 }
 

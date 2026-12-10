@@ -8,6 +8,7 @@ import { DashboardSkeleton } from "@/components/dashboard/kameko/dashboard-skele
 import { requireAuth } from "@/lib/auth/guards";
 import { dashboardPathForRole } from "@/lib/auth/roles";
 import { createClient } from "@/lib/supabase/server";
+import { ownedAvatarUrl } from "@/lib/storage/avatar";
 import { getReviewsForKameko, getGalleryByBooking } from "@/app/dashboard/kameko/actions";
 import { getPromotionMetrics } from "@/lib/promotion";
 
@@ -249,7 +250,7 @@ async function KamekoDashboardContent() {
       city: profile.city ?? null,
       bio: profile.bio ?? null,
       styles: Array.isArray(profile.styles) ? (profile.styles as string[]) : [],
-      avatar_url: profile.avatar_url ?? null,
+      avatar_url: ownedAvatarUrl(profile.avatar_url, profile.id),
       bank_name: profile.bank_name ?? null,
       bank_account_number: profile.bank_account_number ?? null,
       bank_account_name: profile.bank_account_name ?? null,

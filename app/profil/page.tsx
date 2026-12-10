@@ -4,6 +4,7 @@ import { connection } from "next/server";
 import { redirect } from "next/navigation";
 
 import { getAuthProfile } from "@/lib/auth/guards";
+import { ownedAvatarUrl } from "@/lib/storage/avatar";
 import { dashboardPathForRole, roleLabel } from "@/lib/auth/roles";
 import { Avatar, AvatarFallback, AvatarImage } from "@/components/ui/avatar";
 import { Badge } from "@/components/ui/badge";
@@ -23,6 +24,7 @@ async function ProfilContent() {
   if (!profile) redirect("/login?next=/profil");
 
   const displayName = profile.full_name?.trim() || profile.email;
+  const avatarUrl = ownedAvatarUrl(profile.avatar_url, profile.id);
 
   return (
     <div className="mx-auto max-w-3xl px-4 py-10 sm:py-14">
@@ -30,8 +32,8 @@ async function ProfilContent() {
         <CardHeader className="flex flex-col gap-4 sm:flex-row sm:items-center sm:justify-between">
           <div className="flex items-center gap-4">
             <Avatar className="size-16 border">
-              {profile.avatar_url ? (
-                <AvatarImage src={profile.avatar_url} alt={displayName} />
+              {avatarUrl ? (
+                <AvatarImage src={avatarUrl} alt={displayName} />
               ) : null}
               <AvatarFallback className="text-lg">
                 {initials(profile.full_name, profile.email)}

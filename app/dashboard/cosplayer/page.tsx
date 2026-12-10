@@ -15,6 +15,7 @@ import type {
   CosplayerDashboardPortfolioItem,
 } from "@/lib/cosplayer-dashboard";
 import { createClient } from "@/lib/supabase/server";
+import { ownedAvatarUrl } from "@/lib/storage/avatar";
 import { getGalleryWithSignedUrls } from "@/lib/storage/gallery";
 
 export const metadata: Metadata = {
@@ -247,7 +248,7 @@ async function CosplayerDashboardContent() {
         email: viewer.email,
         full_name: profile.full_name ?? viewer.full_name ?? "Cosplayer",
         handle: profile.handle ?? viewer.handle,
-        avatar_url: profile.avatar_url,
+        avatar_url: ownedAvatarUrl(profile.avatar_url, profile.id),
         city: profile.city,
         bio: profile.bio,
       }}

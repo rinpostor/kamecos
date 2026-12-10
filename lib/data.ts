@@ -1,6 +1,7 @@
 import "server-only";
 
 import { isPromotionActive } from "@/lib/promotion-shared";
+import { ownedAvatarUrl } from "@/lib/storage/avatar";
 import { createClient } from "@/lib/supabase/server";
 import type {
   Cosplayer as SeedCosplayer,
@@ -186,7 +187,7 @@ function dbProfileToKameko(db: DbProfileRow): SeedKameko {
     handle,
     city: db.city || "-",
     bio: db.bio || "",
-    avatarUrl: db.avatar_url,
+    avatarUrl: ownedAvatarUrl(db.avatar_url, db.id),
     avatarGradient: "from-slate-400 to-slate-600",
     styles: Array.isArray(db.styles) ? db.styles : [],
     priceFrom: 0,
@@ -209,7 +210,7 @@ function dbProfileToCosplayer(db: DbProfileRow): Cosplayer {
     genres: styles.length ? styles : [],
     bio: db.bio || "",
     avatarGradient: "from-pink-400 to-violet-500",
-    avatarUrl: db.avatar_url || null,
+    avatarUrl: ownedAvatarUrl(db.avatar_url, db.id) || null,
     promoted: isPromotionActive(db.cosplayer_promoted_until ?? null, Date.now()),
     gallery: [],
   };
@@ -270,7 +271,7 @@ function buildKamekoDetail(
     handle: db.handle ? `@${db.handle}` : base.handle,
     city: db.city || base.city,
     bio: db.bio || base.bio,
-    avatarUrl: db.avatar_url || base.avatarUrl,
+    avatarUrl: ownedAvatarUrl(db.avatar_url, db.id) || base.avatarUrl,
     rating: Number(db.rating ?? base.rating),
     reviewCount: Number(db.rating_count ?? base.reviewCount),
     priceFrom:

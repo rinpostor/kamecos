@@ -6,6 +6,7 @@ import { revalidatePath } from "next/cache";
 import { requireAuth } from "@/lib/auth/guards";
 import { createAdminClient } from "@/lib/supabase/admin";
 import { createClient } from "@/lib/supabase/server";
+import { ownedAvatarUrl } from "@/lib/storage/avatar";
 import type {
   DashboardReviewType,
   DashboardGalleryType,
@@ -504,7 +505,7 @@ export async function updateKamekoProfile(
       city: city || null,
       bio: bio || null,
       styles,
-      avatar_url: avatarUrl || null,
+      avatar_url: ownedAvatarUrl(avatarUrl, viewer.id),
       updated_at: new Date().toISOString(),
     })
     .eq("id", viewer.id)

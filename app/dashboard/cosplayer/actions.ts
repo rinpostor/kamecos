@@ -8,6 +8,7 @@ import type { DashboardActionState, CosplayerDashboardGalleryItem } from "@/lib/
 import { createAdminClient } from "@/lib/supabase/admin";
 import { createClient } from "@/lib/supabase/server";
 import { notifyReviewReceived } from "@/lib/notifications";
+import { ownedAvatarPath } from "@/lib/storage/avatar";
 import { getGalleryWithSignedUrls } from "@/lib/storage/gallery";
 import { activatePromotionPurchase } from "@/lib/payment/promotion-activation";
 import { imageExtension, sniffImageMime } from "@/lib/uploads/image-sniff";
@@ -65,22 +66,6 @@ function publicPortfolioUrl(path: string) {
   if (!baseUrl) return null;
   const encodedPath = path.split("/").map(encodeURIComponent).join("/");
   return `${baseUrl}/storage/v1/object/public/portfolios/${encodedPath}`;
-}
-
-function ownedAvatarPath(url: string | null, userId: string) {
-  if (!url) return null;
-  try {
-    const pathname = new URL(url).pathname;
-    const marker = "/storage/v1/object/public/avatars/";
-    const index = pathname.indexOf(marker);
-    if (index < 0) return null;
-    const path = decodeURIComponent(pathname.slice(index + marker.length));
-    return path.startsWith(`${userId}/`) && !path.slice(userId.length + 1).includes("/")
-      ? path
-      : null;
-  } catch {
-    return null;
-  }
 }
 
 /**

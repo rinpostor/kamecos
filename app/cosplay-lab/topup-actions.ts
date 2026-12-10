@@ -26,14 +26,15 @@ export type CreditTopup = {
   amount_rupiah: number;
   credit_amount: number;
   reference: string;
-  status: "pending" | "paid" | "cancelled";
+  status: "pending" | "paid" | "cancelled" | "expired";
   created_at: string;
+  expires_at: string | null;
   paid_at: string | null;
   claimed_at: string | null;
 };
 
 const TOPUP_COLUMNS =
-  "id, user_id, package_id, amount_rupiah, credit_amount, reference, status, created_at, paid_at, claimed_at";
+  "id, user_id, package_id, amount_rupiah, credit_amount, reference, status, created_at, expires_at, paid_at, claimed_at";
 
 function makeTopupReference(userId: string) {
   const short = userId.replace(/-/g, "").slice(0, 8).toUpperCase();
@@ -150,7 +151,7 @@ export async function claimCreditTopup(formData: FormData): Promise<void> {
 
   const { data: topup, error: topupError } = await admin
     .from("credit_topups")
-    .select("id, user_id, status, claimed_at")
+    .select("id, user_id, status, claimed_at, created_at, expires_at")
     .eq("id", topupId)
     .maybeSingle();
 
@@ -158,6 +159,7 @@ export async function claimCreditTopup(formData: FormData): Promise<void> {
   if (!topup) throw new Error("Topup tidak ditemukan.");
   if (topup.user_id !== user.id) throw new Error("Akses ditolak.");
   if (topup.status === "cancelled") throw new Error("Topup ini sudah dibatalkan.");
+  if (topup.status === "expired") throw new Error("Topup ini sudah kedaluwarsa.");
 
   if (topup.status === "pending" && !topup.claimed_at) {
     const { error } = await admin

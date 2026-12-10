@@ -77,6 +77,23 @@ export function BookingPanel({ bookings }: { bookings: AdminBooking[] }) {
                       <dt className="text-muted-foreground">Catatan progres</dt>
                       <dd className="mt-1 break-words font-medium">{booking.progress_note ?? "Belum ada catatan"}</dd>
                     </div>
+                    <div>
+                      <dt className="text-muted-foreground">Bukti transfer</dt>
+                      <dd className="mt-1 font-medium">
+                        {booking.payment_proof_url ? (
+                          <a
+                            href={booking.payment_proof_url}
+                            target="_blank"
+                            rel="noopener noreferrer"
+                            className="underline underline-offset-4"
+                          >
+                            Lihat bukti
+                          </a>
+                        ) : (
+                          "Belum diunggah"
+                        )}
+                      </dd>
+                    </div>
                   </dl>
 
                   {canCancel || canDispute || canRefund || canVerify ? (

@@ -7,6 +7,10 @@ const nextConfig: NextConfig = {
     serverActions: {
       bodySizeLimit: "16mb",
     },
+    // Ada proxy (middleware), jadi body request di-buffer dulu. Default 10 MB
+    // memotong unggahan bukti bayar sebelum server action bisa menolak dengan
+    // pesan yang jelas.
+    proxyClientMaxBodySize: "16mb",
   },
   turbopack: {
     rules: {

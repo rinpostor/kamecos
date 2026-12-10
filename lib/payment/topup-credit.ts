@@ -3,6 +3,7 @@ import "server-only";
 import { revalidatePath } from "next/cache";
 
 import { createAdminClient } from "@/lib/supabase/admin";
+import { isPaymentExpired, paymentExpiresAt } from "@/lib/payment/expiry";
 
 /**
  * Tambahkan kredit topup ke ledger untuk topup yang SUDAH terverifikasi.
@@ -19,7 +20,7 @@ export async function creditVerifiedTopup(topupId: string): Promise<{ credited: 
 
   const { data: topup, error } = await admin
     .from("credit_topups")
-    .select("id, user_id, amount_rupiah, credit_amount, reference, status, paid_at")
+    .select("id, user_id, amount_rupiah, credit_amount, reference, status, paid_at, created_at, expires_at")
     .eq("id", topupId)
     .maybeSingle();
 
@@ -28,7 +29,20 @@ export async function creditVerifiedTopup(topupId: string): Promise<{ credited: 
 
   if (topup.status === "paid") return { credited: false };
   if (topup.status === "cancelled") throw new Error("Topup ini sudah dibatalkan.");
+  if (topup.status === "expired") throw new Error("Topup ini sudah kedaluwarsa.");
   if (topup.credit_amount <= 0) throw new Error("Jumlah kredit topup tidak valid.");
+
+  // Jendela pembayaran ditegakkan di server: topup yang lewat batas waktu tidak
+  // boleh dikreditkan, walau admin menekan tombol verifikasi.
+  const expiresAt = topup.expires_at ?? paymentExpiresAt(topup.created_at);
+  if (isPaymentExpired(expiresAt)) {
+    await admin
+      .from("credit_topups")
+      .update({ status: "expired" })
+      .eq("id", topupId)
+      .eq("status", "pending");
+    throw new Error("Topup sudah kedaluwarsa. Minta pengguna membuat topup baru.");
+  }
 
   const { error: ledgerError } = await admin.from("credit_ledger").insert({
     user_id: topup.user_id,

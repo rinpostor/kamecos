@@ -2,7 +2,7 @@ import type { Metadata } from "next";
 import Link from "next/link";
 import { connection } from "next/server";
 import { notFound, redirect } from "next/navigation";
-import { ArrowLeft, CheckCircle2, Clock, Hourglass, Wallet } from "lucide-react";
+import { ArrowLeft, CheckCircle2, Clock, Hourglass, Wallet, XCircle } from "lucide-react";
 
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
@@ -13,6 +13,7 @@ import { PaymentCountdown } from "@/components/payment/payment-countdown";
 import { isPaymentExpired, paymentExpiresAt } from "@/lib/payment/expiry";
 import { requireAuth } from "@/lib/auth/guards";
 import { formatRupiah } from "@/lib/booking-shared";
+import { createAdminClient } from "@/lib/supabase/admin";
 import { getQrisMerchantLabel, isQrisConfigured } from "@/lib/payment/qris";
 import { claimCreditTopup, getCreditTopup, adminApproveCreditTopup } from "../../topup-actions";
 
@@ -41,7 +42,7 @@ async function TopupPayContent({ params }: PageProps) {
   const paid = topup.status === "paid";
   const claimed = !paid && topup.claimed_at !== null;
 
-  const expiresAt = paymentExpiresAt(topup.created_at);
+  const expiresAt = topup.expires_at ?? paymentExpiresAt(topup.created_at);
 
   if (paid) {
     return (
@@ -95,9 +96,60 @@ async function TopupPayContent({ params }: PageProps) {
     );
   }
 
-  // Topup kedaluwarsa hanya dialihkan kalau belum diklaim sama sekali.
-  if (!claimed && isPaymentExpired(expiresAt)) {
-    redirect("/cosplay-lab/topup");
+  // Topup lewat jendela pembayaran: tandai kedaluwarsa di DB dan tampilkan
+  // status itu apa adanya. Tidak dialihkan diam-diam supaya pengguna tahu
+  // kenapa kreditnya belum masuk.
+  if (topup.status !== "cancelled" && isPaymentExpired(expiresAt)) {
+    if (topup.status === "pending") {
+      const admin = createAdminClient();
+      await admin
+        .from("credit_topups")
+        .update({ status: "expired" })
+        .eq("id", topup.id)
+        .eq("status", "pending");
+    }
+
+    return (
+      <div className="mx-auto max-w-3xl space-y-6 px-4 py-8">
+        <div className="flex flex-wrap items-center justify-between gap-3">
+          <Button variant="ghost" size="sm" asChild>
+            <Link href="/cosplay-lab/topup">
+              <ArrowLeft className="mr-1 size-4" /> Kembali ke paket topup
+            </Link>
+          </Button>
+          <Badge variant="destructive" className="gap-1">
+            <XCircle className="size-3.5" /> Kedaluwarsa
+          </Badge>
+        </div>
+
+        <Card>
+          <CardHeader>
+            <CardTitle className="flex items-center gap-2">
+              <XCircle className="size-5" /> Topup Kedaluwarsa
+            </CardTitle>
+            <CardDescription>
+              Batas waktu pembayaran sudah lewat, jadi kredit untuk kode{" "}
+              <span className="font-mono">{topup.reference}</span> tidak dapat ditambahkan.
+              Silakan buat topup baru.
+            </CardDescription>
+          </CardHeader>
+          <CardContent className="space-y-4">
+            <div className="rounded-lg border bg-muted/30 p-4 text-sm">
+              <div className="flex items-center justify-between gap-4">
+                <span className="text-muted-foreground">Nominal</span>
+                <span className="font-semibold">{formatRupiah(topup.amount_rupiah)}</span>
+              </div>
+            </div>
+            <Button asChild>
+              <Link href="/cosplay-lab/topup">Buat topup baru</Link>
+            </Button>
+            <p className="text-xs text-muted-foreground">
+              Bila dana sudah terlanjur terkirim, hubungi admin dengan kode transaksi di atas.
+            </p>
+          </CardContent>
+        </Card>
+      </div>
+    );
   }
 
   const qrisEnabled = isQrisConfigured();

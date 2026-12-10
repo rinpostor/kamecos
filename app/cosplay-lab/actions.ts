@@ -2,12 +2,18 @@
 
 import { revalidatePath } from "next/cache";
 import { redirect } from "next/navigation";
+import { after } from "next/server";
 
 import { requireAuth } from "@/lib/auth/guards";
 import { createAdminClient } from "@/lib/supabase/admin";
 import { createClient } from "@/lib/supabase/server";
 import { type CosplayStyle } from "@/lib/cosplay-gen/types";
-import { debitCredit, parseVariantCount, totalCreditCost } from "@/lib/cosplay-gen/job-helpers";
+import {
+  debitCredit,
+  parseVariantCount,
+  processGenerationJob,
+  totalCreditCost,
+} from "@/lib/cosplay-gen/job-helpers";
 
 export type CosplayLabActionState = {
   ok: boolean;
@@ -183,10 +189,13 @@ export async function createCosplayGeneration(
     throw debitError;
   }
 
-  // 4. Trigger Edge Function (async, fire-and-forget)
-  // Edge Function di-supaya ambil job pending & proses
+  // 4. Jalankan worker. Edge Function dipakai bila terdeploy; kalau tidak
+  // (404/500), proses langsung di server ini setelah respons terkirim.
+  // Tanpa fallback ini job tertahan 'pending' selamanya padahal kredit sudah
+  // terpotong — pengguna melihat "gagal generate" tapi saldo tetap berkurang.
+  let triggered = false;
   try {
-    await fetch(`${process.env.NEXT_PUBLIC_SUPABASE_URL}/functions/v1/cosplay-generate`, {
+    const res = await fetch(`${process.env.NEXT_PUBLIC_SUPABASE_URL}/functions/v1/cosplay-generate`, {
       method: "POST",
       headers: {
         Authorization: `Bearer ${process.env.SUPABASE_SERVICE_ROLE_KEY}`,
@@ -194,9 +203,20 @@ export async function createCosplayGeneration(
       },
       body: JSON.stringify({ jobId: job.id }),
     });
+    triggered = res.ok;
+    if (!res.ok) console.error(`Trigger edge function gagal: HTTP ${res.status}`);
   } catch (e) {
     console.error("Trigger edge function gagal:", e);
-    // Job tetap pending, bisa di-retry manual atau via cron
+  }
+
+  if (!triggered) {
+    after(async () => {
+      try {
+        await processGenerationJob(job.id);
+      } catch (e) {
+        console.error(`Proses job ${job.id} di server gagal:`, e);
+      }
+    });
   }
 
   revalidatePath("/cosplay-lab");

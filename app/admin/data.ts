@@ -57,6 +57,8 @@ export type AdminBooking = {
   kameko_name: string;
   package_name: string;
   payment_status: "menunggu" | "dibayar" | "dikembalikan";
+  /** URL bertanda tangan (1 jam) untuk bukti transfer, null bila belum unggah. */
+  payment_proof_url: string | null;
 };
 
 export type AdminUser = {
@@ -89,8 +91,8 @@ type ProfileRecord = {
 
 type BookingRecord = Omit<
   AdminBooking,
-  "cosplayer_name" | "kameko_name" | "package_name" | "payment_status"
->;
+  "cosplayer_name" | "kameko_name" | "package_name" | "payment_status" | "payment_proof_url"
+> & { payment_proof_path?: string | null };
 
 type PaymentRecord = {
   booking_id: string;
@@ -206,7 +208,7 @@ export async function getAdminDashboardData(): Promise<AdminDashboardData> {
     admin
       .from("bookings")
       .select(
-        "id, cosplayer_id, kameko_id, package_id, availability_id, slot_date, start_time, end_time, total_amount, service_fee, status, progress_note, created_at"
+        "id, cosplayer_id, kameko_id, package_id, availability_id, slot_date, start_time, end_time, total_amount, service_fee, status, progress_note, created_at, payment_proof_path"
       )
       .order("created_at", { ascending: false })
       .limit(200),
@@ -295,7 +297,7 @@ export async function getAdminDashboardData(): Promise<AdminDashboardData> {
     available_balance: availableByKameko.get(row.id) ?? 0,
     completed_sessions: completedByKameko.get(row.id) ?? 0,
   }));
-  const bookingRows = (bookingsResult.data ?? []) as BookingRecord[];
+  const bookingRows = (bookingsResult.data ?? []) as unknown as BookingRecord[];
   const profiles = (profilesResult.data ?? []) as ProfileRecord[];
   const authUsers = new Map((authUsersResult.data?.users ?? []).map((user) => [user.id, user]));
 
@@ -311,6 +313,20 @@ export async function getAdminDashboardData(): Promise<AdminDashboardData> {
     bookingPayments = (paymentsResult.data ?? []) as PaymentRecord[];
   }
 
+  // Bukti transfer ada di bucket privat: admin butuh signed URL, bukan URL publik.
+  const proofPaths = bookingRows
+    .map((booking) => (booking as { payment_proof_path?: string | null }).payment_proof_path)
+    .filter((path): path is string => Boolean(path));
+  const proofUrls = new Map<string, string>();
+  if (proofPaths.length > 0) {
+    const { data: signed } = await admin.storage
+      .from("payment-proofs")
+      .createSignedUrls(proofPaths, 60 * 60);
+    for (const item of signed ?? []) {
+      if (item.path && item.signedUrl && !item.error) proofUrls.set(item.path, item.signedUrl);
+    }
+  }
+
   const profilesById = new Map(profiles.map((item) => [item.id, item]));
   const kamekosById = new Map(kamekos.map((item) => [item.id, item]));
   const packagesById = new Map(packages.map((item) => [item.id, item]));
@@ -324,6 +340,9 @@ export async function getAdminDashboardData(): Promise<AdminDashboardData> {
       "Profil tidak tersedia",
     package_name: packagesById.get(booking.package_id)?.name ?? "Paket tidak tersedia",
     payment_status: paymentStatusFor(booking.id, bookingPayments),
+    payment_proof_url:
+      proofUrls.get((booking as { payment_proof_path?: string | null }).payment_proof_path ?? "") ??
+      null,
   }));
 
   const users = profiles.map((item) => {

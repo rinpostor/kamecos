@@ -371,6 +371,10 @@ function GenerateForm({
 
   const submitGenerate = async () => {
     if (!selectedStyle || !uploadFile) return;
+    if (!prompt.trim()) {
+      setGenError("Prompt wajib diisi. Jelaskan gaya yang Anda inginkan.");
+      return;
+    }
     setIsGenerating(true);
     setGenError(null);
 
@@ -408,7 +412,7 @@ function GenerateForm({
           <Camera className="size-5" /> Upload Foto & Generate
         </CardTitle>
         <CardDescription>
-          Upload foto Anda, tambahkan prompt opsional, lalu klik Generate
+          Upload foto Anda, isi prompt, lalu klik Generate
         </CardDescription>
       </CardHeader>
       <CardContent className="space-y-6">
@@ -430,7 +434,7 @@ function GenerateForm({
           <div className="space-y-3">
             <div>
               <Label htmlFor="prompt" className="block text-sm font-medium mb-1">
-                Tambahan Prompt (Opsional)
+                Tambahan Prompt
               </Label>
               <Input
                 id="prompt"
@@ -438,8 +442,12 @@ function GenerateForm({
                 value={prompt}
                 onChange={(e) => setPrompt(e.target.value)}
                 className="mt-1"
+                required
+                maxLength={500}
               />
-              <p className="text-xs text-muted-foreground">Ditambahkan ke prompt otomatis gaya yang dipilih</p>
+              <p className="text-xs text-muted-foreground">
+                Wajib diisi. Ditambahkan ke prompt otomatis gaya yang dipilih.
+              </p>
             </div>
 
             <div>

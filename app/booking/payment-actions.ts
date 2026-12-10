@@ -16,6 +16,9 @@ import { createSnapTransaction, getMidtransConfig } from "@/lib/payment/midtrans
 import { createMidtransOrderId } from "@/lib/booking-shared";
 import { notifyPaymentReceived, notifyBookingStatusChanged } from "@/lib/notifications";
 import { recordPromotionEvent } from "@/lib/promotion";
+import { imageExtension, sniffImageMime } from "@/lib/uploads/image-sniff";
+
+import { MAX_PAYMENT_PROOF_BYTES } from "@/lib/uploads/limits";
 
 export type PaymentActionState = {
   ok: boolean;
@@ -96,6 +99,75 @@ export async function claimManualPayment(formData: FormData): Promise<void> {
   revalidatePath("/transaksi");
 
   redirect(`/booking/${bookingId}/bayar?claim=1`);
+}
+
+/**
+ * Unggah bukti transfer untuk booking milik cosplayer.
+ *
+ * Bukti disimpan di bucket privat `payment-proofs` dan hanya dipakai admin
+ * sebagai bahan verifikasi. Status pembayaran tetap 'menunggu' — unggah bukti
+ * bukan pelunasan.
+ */
+export async function uploadPaymentProof(formData: FormData): Promise<void> {
+  const bookingId = String(formData.get("bookingId") ?? "");
+  const backWithError = (message: string): never =>
+    redirect(`/booking/${bookingId}/bayar?proofError=${encodeURIComponent(message)}`);
+
+  if (!bookingId) throw new Error("Booking ID diperlukan");
+
+  const file = formData.get("proof");
+  if (!(file instanceof File) || file.size === 0) {
+    return backWithError("Pilih berkas bukti pembayaran terlebih dahulu.");
+  }
+  if (file.size > MAX_PAYMENT_PROOF_BYTES) {
+    return backWithError(
+      `Ukuran berkas maksimum ${Math.round(MAX_PAYMENT_PROOF_BYTES / (1024 * 1024))} MB. Berkas ini ${(file.size / (1024 * 1024)).toFixed(1)} MB.`,
+    );
+  }
+
+  const bytes = new Uint8Array(await file.arrayBuffer());
+  const detectedMime = sniffImageMime(bytes);
+  if (!detectedMime) {
+    return backWithError("Isi berkas bukan gambar JPG, PNG, atau WebP yang valid.");
+  }
+
+  const user = await requireAuth();
+  const booking = await getBookingForUser(bookingId, user.id);
+  if (!booking) throw new Error("Booking tidak ditemukan");
+  if (booking === "forbidden") throw new Error("Akses ditolak");
+  if (booking.cosplayer_id !== user.id) throw new Error("Hanya cosplayer pemilik booking yang dapat mengunggah bukti");
+
+  const admin = createAdminClient();
+  const path = `${user.id}/${bookingId}-${Date.now()}.${imageExtension(detectedMime)}`;
+  const { error: uploadError } = await admin.storage
+    .from("payment-proofs")
+    .upload(path, bytes, { contentType: detectedMime, upsert: true });
+
+  if (uploadError) {
+    console.error("Unggah bukti pembayaran gagal:", uploadError);
+    return backWithError("Gagal mengunggah bukti pembayaran. Coba lagi.");
+  }
+
+  const { error: updateError } = await admin
+    .from("bookings")
+    .update({
+      payment_proof_path: path,
+      payment_proof_uploaded_at: new Date().toISOString(),
+      payment_claimed_at: new Date().toISOString(),
+    })
+    .eq("id", bookingId);
+
+  if (updateError) {
+    console.error("Simpan bukti pembayaran gagal:", updateError);
+    return backWithError("Bukti terunggah tetapi gagal disimpan. Coba lagi.");
+  }
+
+  revalidatePath(`/booking/${bookingId}`);
+  revalidatePath(`/booking/${bookingId}/bayar`);
+  revalidatePath("/transaksi");
+  revalidatePath("/admin");
+
+  redirect(`/booking/${bookingId}/bayar?proof=1`);
 }
 
 /** Alias lama (kompatibilitas): kini hanya mencatat klaim, bukan pelunasan. */

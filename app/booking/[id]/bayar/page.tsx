@@ -3,18 +3,21 @@ import Link from "next/link";
 import { connection } from "next/server";
 import { notFound, redirect } from "next/navigation";
 import { Suspense } from "react";
-import { ArrowLeft, BadgeCheck, Building2, CheckCircle2, Clock, ReceiptText, RefreshCw, Wallet } from "lucide-react";
+import { ArrowLeft, BadgeCheck, Building2, CheckCircle2, Clock, ReceiptText, RefreshCw, Upload, Wallet } from "lucide-react";
 
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card";
+import { Input } from "@/components/ui/input";
+import { Label } from "@/components/ui/label";
 import { Separator } from "@/components/ui/separator";
 import { getAuthProfile } from "@/lib/auth/guards";
 import { createAdminClient } from "@/lib/supabase/admin";
 import { createClient } from "@/lib/supabase/server";
 import { getQrisMerchantLabel, isQrisConfigured } from "@/lib/payment/qris";
+import { MAX_PAYMENT_PROOF_BYTES } from "@/lib/uploads/limits";
 import { isMidtransConfigured } from "@/lib/payment/midtrans";
-import { getFullPayment, isDummyPaid, isDummyRefunded, type PaymentRow } from "@/lib/payment/service";
+import { extendPaymentWindow, getFullPayment, isDummyPaid, isDummyRefunded, type PaymentRow } from "@/lib/payment/service";
 import { QrisPayment } from "@/components/payment/qris-payment";
 import { MidtransPayment } from "@/components/payment/midtrans-payment";
 import { isPaymentExpired } from "@/lib/payment/expiry";
@@ -24,7 +27,13 @@ import {
   formatRupiah,
 } from "@/lib/booking-shared";
 import { PaymentCountdown } from "@/components/payment/payment-countdown";
-import { adminMarkDummyRefund, adminVerifyPayment, claimManualPayment, requestDummyRefund } from "@/app/booking/payment-actions";
+import {
+  adminMarkDummyRefund,
+  adminVerifyPayment,
+  claimManualPayment,
+  requestDummyRefund,
+  uploadPaymentProof,
+} from "@/app/booking/payment-actions";
 
 export const metadata: Metadata = {
   title: "Pembayaran Booking | Kamecos",
@@ -33,6 +42,7 @@ export const metadata: Metadata = {
 
 type PageProps = {
   params: Promise<{ id: string }>;
+  searchParams: Promise<{ proof?: string; proofError?: string }>;
 };
 
 async function getBooking(id: string, viewerId: string, viewerRole: string) {
@@ -66,24 +76,30 @@ async function getPayments(bookingId: string, viewerRole: string) {
  * Sudah ada klaim transfer dari pemilik booking? Best-effort: kolomnya baru
  * ditambahkan migrasi, jadi error diabaikan dan UI kembali ke status DB biasa.
  */
-async function hasPaymentClaim(bookingId: string): Promise<boolean> {
+async function getPaymentClaim(
+  bookingId: string,
+): Promise<{ claimed: boolean; proofPath: string | null }> {
   try {
     const admin = createAdminClient();
     const { data, error } = await admin
       .from("bookings")
-      .select("payment_claimed_at")
+      .select("payment_claimed_at, payment_proof_path")
       .eq("id", bookingId)
       .maybeSingle();
-    if (error) return false;
-    return Boolean(data?.payment_claimed_at);
+    if (error) return { claimed: false, proofPath: null };
+    return {
+      claimed: Boolean(data?.payment_claimed_at),
+      proofPath: (data?.payment_proof_path as string | null) ?? null,
+    };
   } catch {
-    return false;
+    return { claimed: false, proofPath: null };
   }
 }
 
-async function BookingBayarContent({ params }: PageProps) {
+async function BookingBayarContent({ params, searchParams }: PageProps) {
   await connection();
   const { id } = await params;
+  const { proof, proofError } = await searchParams;
   const viewer = await getAuthProfile();
   if (!viewer) redirect(`/login?next=${encodeURIComponent(`/booking/${id}/bayar`)}`);
 
@@ -115,12 +131,17 @@ async function BookingBayarContent({ params }: PageProps) {
   // Pembayaran yang sudah lewat jendela 5 menit tidak bisa dilanjutkan.
   // Kembalikan ke halaman detail booking (sumber halaman bayar ini).
   if (paymentPending && isPaymentExpired(fullPayment?.expires_at)) {
-    redirect(`/booking/${id}`);
+    // QRIS sudah kedaluwarsa: perpanjang sendiri 5 menit supaya booking tidak
+    // menggantung tanpa jalur bayar (pengganti tombol "bayar ulang").
+    await extendPaymentWindow(fullPayment?.id ?? "");
+    redirect(`/booking/${id}/bayar`);
   }
 
   const isCosplayer = viewer.id === booking.cosplayer_id;
   const isAdmin = viewer.role === "admin";
-  const claimed = paymentPending ? await hasPaymentClaim(id) : false;
+  const { claimed, proofPath } = paymentPending
+    ? await getPaymentClaim(id)
+    : { claimed: false, proofPath: null };
 
   return (
     <div className="mx-auto w-full max-w-5xl px-4 py-8 sm:py-10">
@@ -195,6 +216,46 @@ async function BookingBayarContent({ params }: PageProps) {
 
             {isMidtransConfigured() && paymentPending ? (
               <MidtransPayment bookingId={id} amount={paymentAmount} />
+            ) : null}
+
+            {isCosplayer && paymentPending ? (
+              <form
+                action={uploadPaymentProof}
+                className="space-y-3 rounded-lg border border-dashed p-4"
+              >
+                <input type="hidden" name="bookingId" value={id} />
+                <div>
+                  <Label htmlFor="proof" className="font-medium">
+                    Unggah bukti pembayaran
+                  </Label>
+                  <p className="mt-1 text-sm text-muted-foreground">
+                    JPG, PNG, atau WebP, maksimum{" "}
+                    {Math.round(MAX_PAYMENT_PROOF_BYTES / (1024 * 1024))} MB. Admin memakai bukti
+                    ini untuk memverifikasi dana yang masuk.
+                  </p>
+                </div>
+                <Input id="proof" name="proof" type="file" accept="image/png,image/jpeg,image/webp" required />
+                {proof ? (
+                  <p className="text-sm font-medium text-emerald-700" role="status">
+                    Bukti pembayaran terkirim. Menunggu konfirmasi admin.
+                  </p>
+                ) : null}
+                {proofError ? (
+                  <p className="text-sm font-medium text-destructive" role="alert">
+                    {proofError}
+                  </p>
+                ) : null}
+                {proofPath ? (
+                  <p className="text-sm text-muted-foreground">
+                    Bukti terakhir sudah tersimpan. Unggah lagi untuk menggantinya.
+                  </p>
+                ) : null}
+                <div className="flex flex-wrap gap-2">
+                  <Button type="submit" variant="outline">
+                    <Upload className="mr-2 size-4" /> Kirim bukti pembayaran
+                  </Button>
+                </div>
+              </form>
             ) : null}
 
             {isCosplayer && paymentPending && !claimed ? (
@@ -328,10 +389,10 @@ async function BookingBayarContent({ params }: PageProps) {
   );
 }
 
-export default function BookingBayarPage({ params }: PageProps) {
+export default function BookingBayarPage({ params, searchParams }: PageProps) {
   return (
     <Suspense fallback={<div className="mx-auto max-w-5xl p-6 text-sm text-muted-foreground">Memuat pembayaran...</div>}>
-      <BookingBayarContent params={params} />
+      <BookingBayarContent params={params} searchParams={searchParams} />
     </Suspense>
   );
 }

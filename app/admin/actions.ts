@@ -6,6 +6,7 @@ import { redirect } from "next/navigation";
 import { requireAdmin, type AuthedProfile } from "@/lib/auth/guards";
 import type { UserRole } from "@/lib/auth/roles";
 import { markDummyFullPaymentPaid, markDummyRefund } from "@/lib/payment/service";
+import { isPaymentExpired, paymentExpiresAt } from "@/lib/payment/expiry";
 import { createAdminClient } from "@/lib/supabase/admin";
 import {
   notifyBookingStatusChanged,
@@ -761,13 +762,23 @@ export async function confirmTopup(formData: FormData) {
     // Ambil data topup yang akan dikonfirmasi
     const { data: topup, error: topupError } = await admin
       .from("credit_topups")
-      .select("id, user_id, amount_rupiah, credit_amount, reference, status")
+      .select("id, user_id, amount_rupiah, credit_amount, reference, status, created_at, expires_at")
       .eq("id", topupId)
       .maybeSingle();
     if (topupError) throw topupError;
     if (!topup) throw new Error("Topup tidak ditemukan.");
     if (topup.status === "paid") throw new Error("Topup sudah pernah dikonfirmasi.");
     if (topup.status === "cancelled") throw new Error("Topup ini sudah dibatalkan.");
+    if (topup.status === "expired") throw new Error("Topup ini sudah kedaluwarsa.");
+    if (isPaymentExpired(topup.expires_at ?? paymentExpiresAt(topup.created_at))) {
+      await admin
+        .from("credit_topups")
+        .update({ status: "expired" })
+        .eq("id", topup.id)
+        .eq("status", "pending");
+      throw new Error("Topup sudah kedaluwarsa. Minta pengguna membuat topup baru.");
+    }
+
 
     // Idempotent: cek dulu di credit_ledger
     const { data: existingLedger } = await admin

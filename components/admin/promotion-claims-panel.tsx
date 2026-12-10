@@ -5,9 +5,16 @@ import { useActionState } from "react";
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
 import { Card, CardContent } from "@/components/ui/card";
+import { Input } from "@/components/ui/input";
 
-import { adminVerifyCosplayerPromotionPayment } from "@/app/dashboard/cosplayer/actions";
-import { adminVerifyPromotionPayment } from "@/app/dashboard/kameko/actions";
+import {
+  adminRejectCosplayerPromotionPayment,
+  adminVerifyCosplayerPromotionPayment,
+} from "@/app/dashboard/cosplayer/actions";
+import {
+  adminRejectPromotionPayment,
+  adminVerifyPromotionPayment,
+} from "@/app/dashboard/kameko/actions";
 import { formatRupiah } from "@/lib/booking-shared";
 import { EmptyState, PanelHeading } from "@/app/admin/shared";
 
@@ -59,6 +66,47 @@ function VerifyClaimButton({ claim }: { claim: PromotionPaymentClaim }) {
   );
 }
 
+/** Form penolakan klaim: alasan wajib diisi agar tercatat di pembelian. */
+function RejectClaimForm({ claim }: { claim: PromotionPaymentClaim }) {
+  const action = (claim.ownerType === "kameko"
+    ? adminRejectPromotionPayment
+    : adminRejectCosplayerPromotionPayment) as VerifyAction;
+
+  const [state, formAction, pending] = useActionState<VerifyState, FormData>(action, {
+    status: "idle",
+    message: null,
+  });
+
+  if (state.status === "success") {
+    return <p className="text-xs font-medium text-muted-foreground">{state.message}</p>;
+  }
+
+  return (
+    <form action={formAction} className="space-y-2">
+      <input type="hidden" name="purchaseId" value={String(claim.id)} />
+      <Input
+        name="reason"
+        placeholder="Alasan penolakan (wajib)"
+        required
+        minLength={5}
+        maxLength={300}
+        className="min-h-10"
+      />
+      <Button
+        type="submit"
+        variant="outline"
+        className="min-h-10 w-full sm:w-auto"
+        disabled={pending}
+      >
+        {pending ? "Menolak..." : "Tolak klaim"}
+      </Button>
+      {state.status === "error" && state.message ? (
+        <p className="text-xs text-destructive">{state.message}</p>
+      ) : null}
+    </form>
+  );
+}
+
 export function PromotionClaimsPanel({
   claims = [],
 }: {
@@ -68,7 +116,7 @@ export function PromotionClaimsPanel({
     <section className="space-y-3">
       <PanelHeading
         title="Klaim pembayaran promosi menunggu verifikasi"
-        description="Pembeli sudah menekan “Saya sudah bayar”. Setelah transfer terkonfirmasi, tekan verifikasi untuk mengaktifkan promosi sesuai durasi paket."
+        description="Pembeli sudah menekan “Saya sudah bayar”. Setelah transfer terkonfirmasi, tekan verifikasi untuk mengaktifkan promosi sesuai durasi paket. Bila dana tidak masuk, tolak klaim beserta alasannya."
       />
 
       {claims.length === 0 ? (
@@ -99,8 +147,9 @@ export function PromotionClaimsPanel({
                     {formatDate(claim.createdAt)}
                   </p>
                 </div>
-                <div className="shrink-0">
+                <div className="w-full shrink-0 space-y-2 md:w-64">
                   <VerifyClaimButton claim={claim} />
+                  <RejectClaimForm claim={claim} />
                 </div>
               </CardContent>
             </Card>

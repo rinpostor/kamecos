@@ -1,4 +1,9 @@
 import { createAdminClient } from "@/lib/supabase/admin";
+import {
+  ALLOWED_IMAGE_MIMES,
+  sniffImageMime,
+  type AllowedImageMime as AllowedMime,
+} from "@/lib/uploads/image-sniff";
 import type { GenerationRequest, GenerationErrorCode } from "./types";
 import { getActiveProvider } from "./registry";
 
@@ -28,30 +33,12 @@ export function parseVariantCount(value: unknown, fallback = 1): number {
 /** Batas ukuran foto input, sama dengan batas di UI. */
 export const MAX_INPUT_IMAGE_BYTES = 10 * 1024 * 1024;
 
-export const ALLOWED_INPUT_IMAGE_MIMES = ["image/jpeg", "image/png", "image/webp"] as const;
+export type AllowedImageMime = AllowedMime;
 
-export type AllowedImageMime = (typeof ALLOWED_INPUT_IMAGE_MIMES)[number];
-
-/**
- * Deteksi format gambar dari magic bytes. MIME dari klien bisa dipalsukan
- * (SVG berlabel PNG, byte acak, dsb), jadi isi file yang menentukan.
- */
-export function sniffImageMime(bytes: Uint8Array): AllowedImageMime | null {
-  if (bytes.length >= 8 && bytes[0] === 0x89 && bytes[1] === 0x50 && bytes[2] === 0x4e && bytes[3] === 0x47) {
-    return "image/png";
-  }
-  if (bytes.length >= 3 && bytes[0] === 0xff && bytes[1] === 0xd8 && bytes[2] === 0xff) {
-    return "image/jpeg";
-  }
-  if (
-    bytes.length >= 12 &&
-    bytes[0] === 0x52 && bytes[1] === 0x49 && bytes[2] === 0x46 && bytes[3] === 0x46 &&
-    bytes[8] === 0x57 && bytes[9] === 0x45 && bytes[10] === 0x42 && bytes[11] === 0x50
-  ) {
-    return "image/webp";
-  }
-  return null;
-}
+export {
+  ALLOWED_IMAGE_MIMES as ALLOWED_INPUT_IMAGE_MIMES,
+  sniffImageMime,
+};
 
 /** Biaya total = biaya satuan (dari DB) x variasi; tidak pernah negatif. */
 export function totalCreditCost(unitCost: number | null | undefined, variants: number): number {

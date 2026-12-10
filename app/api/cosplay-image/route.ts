@@ -61,6 +61,14 @@ export async function POST(req: Request) {
     const size = stringField(form, "size", "1024x1024");
     const quality = stringField(form, "quality", "standard");
 
+    // Prompt wajib: template gaya saja tidak cukup untuk menebak keinginan user.
+    if (!prompt.trim()) {
+      return badRequest("Prompt wajib diisi.");
+    }
+    if (prompt.length > 500) {
+      return badRequest("Prompt maksimal 500 karakter.");
+    }
+
     if (typeof styleId !== "string" || !styleId) {
       return NextResponse.json({ ok: false, error: "Style wajib dipilih." }, { status: 400 });
     }

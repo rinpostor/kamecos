@@ -10,6 +10,10 @@ import { createClient } from "@/lib/supabase/server";
 import { notifyReviewReceived } from "@/lib/notifications";
 import { getGalleryWithSignedUrls } from "@/lib/storage/gallery";
 import { activatePromotionPurchase } from "@/lib/payment/promotion-activation";
+import { imageExtension, sniffImageMime } from "@/lib/uploads/image-sniff";
+import { MAX_AVATAR_BYTES } from "@/lib/uploads/limits";
+
+
 
 const DASHBOARD_PATH = "/dashboard/cosplayer";
 const UUID_PATTERN = /^[0-9a-f]{8}-[0-9a-f]{4}-[1-8][0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$/i;
@@ -112,13 +116,42 @@ export async function updateCosplayerProfile(
   const fullName = String(formData.get("fullName") ?? "").trim();
   const city = String(formData.get("city") ?? "").trim();
   const bio = String(formData.get("bio") ?? "").trim();
-  const avatarPath = String(formData.get("avatarPath") ?? "").trim();
+  let avatarPath = String(formData.get("avatarPath") ?? "").trim();
 
   if (fullName.length < 2 || fullName.length > 80) {
     return failure("Nama harus terdiri dari 2 sampai 80 karakter.");
   }
   if (city.length > 100) return failure("Nama kota maksimal 100 karakter.");
   if (bio.length > 1000) return failure("Bio maksimal 1.000 karakter.");
+
+  // Avatar: baca isi file, bukan nama atau MIME dari klien. Nama file .jpg
+  // tidak menjamin isinya gambar.
+  const avatarFile = formData.get("avatar");
+  if (avatarFile instanceof File && avatarFile.size > 0) {
+    if (avatarFile.size > MAX_AVATAR_BYTES) {
+      return failure(
+        `Ukuran avatar maksimum ${Math.round(MAX_AVATAR_BYTES / (1024 * 1024))} MB.`,
+      );
+    }
+
+    const bytes = new Uint8Array(await avatarFile.arrayBuffer());
+    const mime = sniffImageMime(bytes);
+    if (!mime) {
+      return failure("Avatar harus berupa gambar JPG, PNG, atau WebP yang valid.");
+    }
+
+    const uploadPath = `${viewer.id}/avatar-${Date.now()}.${imageExtension(mime)}`;
+    const uploader = await createClient();
+    const { error: uploadError } = await uploader.storage
+      .from("avatars")
+      .upload(uploadPath, bytes, { contentType: mime, upsert: true });
+
+    if (uploadError) {
+      console.error("Unggah avatar gagal:", uploadError);
+      return failure("Avatar gagal diunggah. Coba lagi.");
+    }
+    avatarPath = uploadPath;
+  }
 
   const ownedPathPattern = new RegExp(`^${viewer.id}/[a-zA-Z0-9][a-zA-Z0-9._-]*$`);
   if (avatarPath && (!ownedPathPattern.test(avatarPath) || avatarPath.includes(".."))) {
@@ -859,6 +892,64 @@ export async function adminVerifyCosplayerPromotionPayment(
   revalidatePath("/dashboard/cosplayer");
   revalidatePath("/admin");
   return { status: "success", message: activation.message };
+}
+
+/**
+ * Admin menolak klaim pembayaran promosi cosplayer. Alasan wajib diisi dan
+ * disimpan agar cosplayer tahu kenapa klaimnya tidak diaktifkan.
+ */
+export async function adminRejectCosplayerPromotionPayment(
+  _prev: { status: string; message: string | null },
+  formData: FormData,
+): Promise<{ status: string; message: string | null }> {
+  const viewer = await requireAuth();
+  if (viewer.role !== "admin") {
+    return { status: "error", message: "Hanya admin yang dapat menolak klaim promosi." };
+  }
+
+  const purchaseId = String(formData.get("purchaseId") ?? "").trim();
+  const reason = String(formData.get("reason") ?? "").trim();
+  if (!purchaseId) return { status: "error", message: "ID pembelian tidak valid." };
+  if (reason.length < 5) {
+    return { status: "error", message: "Alasan penolakan wajib diisi, minimal 5 karakter." };
+  }
+  if (reason.length > 300) {
+    return { status: "error", message: "Alasan penolakan maksimal 300 karakter." };
+  }
+
+  const admin = createAdminClient();
+  const { data: purchase, error: readError } = await admin
+    .from("cosplayer_promotion_purchases")
+    .select("id, status")
+    .eq("id", Number(purchaseId))
+    .maybeSingle();
+
+  if (readError) return { status: "error", message: "Klaim tidak dapat dibaca. Coba lagi." };
+  if (!purchase) return { status: "error", message: "Data pembelian tidak ditemukan." };
+  if (purchase.status === "paid") {
+    return {
+      status: "error",
+      message: "Pembelian ini sudah aktif. Penolakan hanya untuk klaim yang belum diverifikasi.",
+    };
+  }
+
+  const { error } = await admin
+    .from("cosplayer_promotion_purchases")
+    .update({
+      status: "rejected",
+      rejection_reason: reason,
+      updated_at: new Date().toISOString(),
+    })
+    .eq("id", Number(purchaseId));
+
+  if (error) {
+    console.error("Gagal menolak klaim promosi cosplayer:", error);
+    return { status: "error", message: "Klaim belum dapat ditolak. Coba lagi." };
+  }
+
+  revalidatePath("/dashboard/cosplayer");
+  revalidatePath("/admin");
+  return { status: "success", message: `Klaim ditolak. Alasan: ${reason}` };
 }
 
 /**

@@ -1120,6 +1120,64 @@ export async function adminVerifyPromotionPayment(
 }
 
 /**
+ * Admin menolak klaim pembayaran promosi kameko. Alasan wajib diisi dan
+ * disimpan agar pembeli tahu kenapa klaimnya tidak diaktifkan.
+ */
+export async function adminRejectPromotionPayment(
+  _prev: KamekoActionState,
+  formData: FormData,
+): Promise<KamekoActionState> {
+  const viewer = await requireAuth();
+  if (viewer.role !== "admin") {
+    return { status: "error", message: "Hanya admin yang dapat menolak klaim promosi." };
+  }
+
+  const purchaseId = readString(formData, "purchaseId");
+  const reason = readString(formData, "reason");
+  if (!purchaseId) return { status: "error", message: "ID pembelian tidak valid." };
+  if (reason.length < 5) {
+    return { status: "error", message: "Alasan penolakan wajib diisi, minimal 5 karakter." };
+  }
+  if (reason.length > 300) {
+    return { status: "error", message: "Alasan penolakan maksimal 300 karakter." };
+  }
+
+  const admin = createAdminClient();
+  const { data: purchase, error: readError } = await admin
+    .from("promotion_purchases")
+    .select("id, status")
+    .eq("id", Number(purchaseId))
+    .maybeSingle();
+
+  if (readError) return { status: "error", message: "Klaim tidak dapat dibaca. Coba lagi." };
+  if (!purchase) return { status: "error", message: "Data pembelian tidak ditemukan." };
+  if (purchase.status === "paid") {
+    return {
+      status: "error",
+      message: "Pembelian ini sudah aktif. Penolakan hanya untuk klaim yang belum diverifikasi.",
+    };
+  }
+
+  const { error } = await admin
+    .from("promotion_purchases")
+    .update({
+      status: "rejected",
+      rejection_reason: reason,
+      updated_at: new Date().toISOString(),
+    })
+    .eq("id", Number(purchaseId));
+
+  if (error) {
+    console.error("Gagal menolak klaim promosi:", error);
+    return { status: "error", message: "Klaim belum dapat ditolak. Coba lagi." };
+  }
+
+  revalidatePath("/dashboard/kameko");
+  revalidatePath("/admin");
+  return { status: "success", message: `Klaim ditolak. Alasan: ${reason}` };
+}
+
+/**
  * Kameko mengonfirmasi bahwa pembayaran QRIS promosi sudah dilakukan.
  * Mengaktifkan promosi langsung setelah konfirmasi (pola booking).
  */

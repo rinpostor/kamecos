@@ -1,7 +1,7 @@
 import type { Metadata } from "next";
 import Link from "next/link";
 import { connection } from "next/server";
-import { notFound, redirect } from "next/navigation";
+import { notFound } from "next/navigation";
 import { ArrowLeft, CheckCircle2, Clock, Hourglass, Wallet, XCircle } from "lucide-react";
 
 import { Badge } from "@/components/ui/badge";

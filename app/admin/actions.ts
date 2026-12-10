@@ -766,19 +766,16 @@ export async function confirmTopup(formData: FormData) {
       .maybeSingle();
     if (topupError) throw topupError;
     if (!topup) throw new Error("Topup tidak ditemukan.");
-    if (topup.status === "paid") {
-      throw new Error("Topup sudah pernah dikonfirmasi.");
-    }
+    if (topup.status === "paid") throw new Error("Topup sudah pernah dikonfirmasi.");
+    if (topup.status === "cancelled") throw new Error("Topup ini sudah dibatalkan.");
 
     // Idempotent: cek dulu di credit_ledger
-    const { data: existingLedger, error: ledgerCheckError } = await admin
+    const { data: existingLedger } = await admin
       .from("credit_ledger")
       .select("id")
       .eq("reference", `topup:${topup.reference}`)
       .maybeSingle();
-    if (ledgerCheckError) throw ledgerCheckError;
 
-    // Jika belum ada di ledger, insert
     if (!existingLedger) {
       const { error: ledgerError } = await admin.from("credit_ledger").insert({
         user_id: topup.user_id,

@@ -12,7 +12,7 @@ interface CleanupResult {
   errors: string[];
 }
 
-serve(async (req) => {
+serve(async () => {
   const startTime = Date.now();
   const result: CleanupResult = {
     deletedStorage: 0,

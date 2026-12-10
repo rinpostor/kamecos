@@ -1,12 +1,4 @@
-import { createClient } from "npm:@supabase/supabase-js@2";
 import { processGenerationJob } from "../../lib/cosplay-gen/job-helpers.ts";
-
-const supabaseUrl = Deno.env.get("SUPABASE_URL")!;
-const serviceRoleKey = Deno.env.get("SUPABASE_SERVICE_ROLE_KEY")!;
-
-const supabase = createClient(supabaseUrl, serviceRoleKey, {
-  auth: { persistSession: false },
-});
 
 console.log("[cosplay-generate] Edge Function started");
 

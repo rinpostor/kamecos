@@ -17,6 +17,8 @@ import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
 
 type PortfolioTabProps = {
+  /** profiles.id kameko; dipakai untuk link ke profil publik. */
+  profileId: string;
   portfolio: Array<{
     id: string;
     title: string;
@@ -39,7 +41,7 @@ function emptyState() {
   );
 }
 
-export function PortfolioTab({ portfolio }: PortfolioTabProps) {
+export function PortfolioTab({ portfolio, profileId }: PortfolioTabProps) {
   const [adding, setAdding] = useState(false);
 
   const [createState, createAction, createPending] = useActionState(
@@ -75,7 +77,7 @@ export function PortfolioTab({ portfolio }: PortfolioTabProps) {
 
           <div className="grid gap-4 sm:grid-cols-2 lg:grid-cols-3 xl:grid-cols-4">
             {portfolio.map((item) => (
-              <PortfolioItemCard key={item.id} item={item} />
+              <PortfolioItemCard key={item.id} item={item} profileId={profileId} />
             ))}
           </div>
         </CardContent>
@@ -160,7 +162,7 @@ function AddPortfolioForm({
   );
 }
 
-function PortfolioItemCard({ item }: { item: { id: string; title: string; image_url: string; genre: string; created_at: string } }) {
+function PortfolioItemCard({ item, profileId }: { item: { id: string; title: string; image_url: string; genre: string; created_at: string }; profileId: string }) {
   const [editing, setEditing] = useState(false);
   const [title, setTitle] = useState(item.title);
   const [genre, setGenre] = useState(item.genre);
@@ -274,7 +276,7 @@ function PortfolioItemCard({ item }: { item: { id: string; title: string; image_
       <CardContent className="space-y-2 border-t pt-3 pb-3">
         <div className="flex flex-wrap items-center justify-between gap-2">
           <Link
-            href={`/kameko/portofolio/${item.id}`}
+            href={`/profil/kameko/${profileId}`}
             className="inline-flex items-center gap-1.5 rounded-md border border-input bg-transparent px-3 py-1.5 text-xs font-medium hover:bg-accent transition-colors"
           >
             <ArrowRight className="mr-1 size-3.5" aria-hidden="true" />

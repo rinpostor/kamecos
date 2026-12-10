@@ -150,7 +150,7 @@ export function KamekoDashboard({
           <AvailabilityTab availability={data.availability} />
         </TabPanel>
         <TabPanel key="portofolio" active={activeTab === "portofolio"}>
-          <PortfolioTab portfolio={data.portfolio} />
+          <PortfolioTab portfolio={data.portfolio} profileId={data.profile.id} />
         </TabPanel>
         <TabPanel key="paket" active={activeTab === "paket"}>
           <PaketTab packages={data.packages} />

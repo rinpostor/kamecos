@@ -267,7 +267,7 @@ export function CosplayerDashboard({
           />
         </TabPanel>
         <TabPanel id={`${tabId}-panel-portofolio`} tab={`${tabId}-tab-portofolio`}>
-          <PortfolioTab portfolio={portfolio} />
+          <PortfolioTab portfolio={portfolio} profileId={profile.id} />
         </TabPanel>
         <TabPanel id={`${tabId}-panel-promosi`} tab={`${tabId}-tab-promosi`}>
           <CosplayerPromosiTab />
@@ -625,7 +625,7 @@ function ProfilPanel({ profile }: { profile: CosplayerDashboardProfile }) {
         <Card className="sm:col-span-2">
           <CardHeader>
             <CardTitle className="text-base">Edit Profil</CardTitle>
-            <CardDescription>Ubah nama, kota, dan bio. Handle tidak dapat diubah.</CardDescription>
+            <CardDescription>Ubah nama, kota, bio, dan foto profil. Handle tidak dapat diubah.</CardDescription>
           </CardHeader>
           <CardContent>
             <form action={formAction} className="space-y-4">
@@ -648,6 +648,13 @@ function ProfilPanel({ profile }: { profile: CosplayerDashboardProfile }) {
               <div className="space-y-2">
                 <Label htmlFor="bio">Bio</Label>
                 <Textarea id="bio" name="bio" defaultValue={profile.bio ?? ""} maxLength={1000} rows={3} />
+              </div>
+              <div className="space-y-2">
+                <Label htmlFor="avatar">Foto profil (avatar)</Label>
+                <Input id="avatar" name="avatar" type="file" accept="image/png,image/jpeg,image/webp" />
+                <p className="text-xs text-muted-foreground">
+                  JPG, PNG, atau WebP, maksimum 4 MB. Berkas non-gambar akan ditolak.
+                </p>
               </div>
               <div className="space-y-2 pt-2">
                 <Label htmlFor="handle">Handle</Label>

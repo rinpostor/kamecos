@@ -2,6 +2,7 @@ import "server-only";
 
 import { isPromotionActive } from "@/lib/promotion-shared";
 import { ownedAvatarUrl } from "@/lib/storage/avatar";
+import { portfolioPathBelongsToOwner } from "@/lib/storage/ownership";
 import { createClient } from "@/lib/supabase/server";
 import type {
   Cosplayer as SeedCosplayer,
@@ -59,7 +60,11 @@ async function loadDbPortfolioForKameko(dbKamekoId: string): Promise<GalleryItem
 
     if (error || !data) return [];
 
-    return data.map((row) => ({
+    // Sembunyikan foto warisan: hanya foto yang folder penyimpanannya milik
+    // kameko ini yang boleh tampil.
+    return data
+      .filter((row) => portfolioPathBelongsToOwner(String(row.image_url), String(row.kameko_id)))
+      .map((row) => ({
       id: String(row.id),
       title: String(row.title),
       cosplayer: "",
@@ -159,6 +164,7 @@ async function loadDbGalleryForCosplayer(dbCosplayerId: string): Promise<Gallery
 
     const items: GalleryItem[] = [];
     for (const row of data) {
+      if (!portfolioPathBelongsToOwner(String(row.image_url), dbCosplayerId)) continue;
       items.push({
         id: String(row.id),
         title: String(row.title),
@@ -458,7 +464,9 @@ export async function fetchFeaturedGallery(limit = 8): Promise<GalleryItem[]> {
 
     if (error || !data) return [];
 
-    return data.map((row) => ({
+    return data
+      .filter((row) => portfolioPathBelongsToOwner(String(row.image_url), String(row.cosplayer_id)))
+      .map((row) => ({
       id: String(row.id),
       title: String(row.title),
       cosplayer: "",

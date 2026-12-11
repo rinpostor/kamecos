@@ -16,6 +16,7 @@ import type {
 } from "@/lib/cosplayer-dashboard";
 import { createClient } from "@/lib/supabase/server";
 import { ownedAvatarUrl } from "@/lib/storage/avatar";
+import { portfolioPathBelongsToOwner } from "@/lib/storage/ownership";
 import { getGalleryWithSignedUrls } from "@/lib/storage/gallery";
 
 export const metadata: Metadata = {
@@ -232,7 +233,9 @@ async function CosplayerDashboardContent() {
     portfolioRows = (pinnedResult.data ?? []) as Array<Record<string, unknown>>;
   }
 
-  const portfolio: CosplayerDashboardPortfolioItem[] = portfolioRows.map((row) => ({
+  const portfolio: CosplayerDashboardPortfolioItem[] = portfolioRows
+    .filter((row) => portfolioPathBelongsToOwner(String(row.image_url ?? ""), viewer.id))
+    .map((row) => ({
     id: String(row.id),
     title: String(row.title),
     image_url: String(row.image_url),

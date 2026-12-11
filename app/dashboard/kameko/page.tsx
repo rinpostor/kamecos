@@ -9,6 +9,7 @@ import { requireAuth } from "@/lib/auth/guards";
 import { dashboardPathForRole } from "@/lib/auth/roles";
 import { createClient } from "@/lib/supabase/server";
 import { ownedAvatarUrl } from "@/lib/storage/avatar";
+import { portfolioPathBelongsToOwner } from "@/lib/storage/ownership";
 import { getReviewsForKameko, getGalleryByBooking } from "@/app/dashboard/kameko/actions";
 import { getPromotionMetrics } from "@/lib/promotion";
 
@@ -195,8 +196,9 @@ async function KamekoDashboardContent() {
     }),
   );
 
-  const portfolio: DashboardPortfolio[] = (portfolioResult.data ?? []).map(
-    (row: PortfolioRow) => ({
+  const portfolio: DashboardPortfolio[] = (portfolioResult.data ?? [])
+    .filter((row: PortfolioRow) => portfolioPathBelongsToOwner(row.image_url, viewer.id))
+    .map((row: PortfolioRow) => ({
       id: row.id,
       title: row.title,
       image_url: row.image_url,

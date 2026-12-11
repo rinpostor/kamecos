@@ -31,7 +31,7 @@ export default async function CosplayLabDataPanel() {
       .select("*")
       .order("created_at", { ascending: false })
       .limit(200),
-    admin.from("profiles").select("id, full_name").order("created_at", { ascending: false }),
+    admin.from("profiles").select("id, full_name, handle").order("created_at", { ascending: false }),
     admin.from("credit_topups").select("*").order("created_at", { ascending: false }).limit(200),
   ]);
 
@@ -41,6 +41,16 @@ export default async function CosplayLabDataPanel() {
   const topupsResData = (topupsRes.data ?? []) as DbRow[];
 
   const get = (row: DbRow, key: string): unknown => row[key];
+
+  // Nama tampilan user: handle lebih pendek dan unik, fallback ke nama lengkap.
+  const displayNameById = new Map<string, string>();
+  for (const p of profilesResData) {
+    const id = String(get(p, "id") ?? "");
+    const handle = (get(p, "handle") as string | null) ?? null;
+    const fullName = (get(p, "full_name") as string | null) ?? null;
+    const label = handle ? `@${handle}` : fullName;
+    if (id && label) displayNameById.set(id, label);
+  }
 
   const styles = stylesResData.map((s) => ({
     id: String(get(s, "id") ?? ""),
@@ -65,7 +75,7 @@ export default async function CosplayLabDataPanel() {
     output_image_path: (get(g, "output_image_path") as string) ?? null,
     credit_cost: Number(get(g, "credit_cost") ?? 0),
     created_at: String(get(g, "created_at") ?? ""),
-    user_name: null,
+    user_name: displayNameById.get(String(get(g, "user_id") ?? "")) ?? null,
   }));
 
   const userProfiles = profilesResData;
@@ -91,6 +101,7 @@ export default async function CosplayLabDataPanel() {
     status: String(get(t, "status") ?? "pending"),
     created_at: String(get(t, "created_at") ?? ""),
     paid_at: (get(t, "paid_at") as string) ?? null,
+    user_name: displayNameById.get(String(get(t, "user_id") ?? "")) ?? null,
   }));
 
   return <CosplayLabPanel styles={styles} generations={generations} users={users} topups={topups} />;

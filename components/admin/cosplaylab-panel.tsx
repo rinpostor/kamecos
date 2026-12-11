@@ -74,6 +74,7 @@ type CosplayTopup = {
   status: string;
   created_at: string;
   paid_at: string | null;
+  user_name?: string | null;
 };
 
 /* ------------------------------------------------------------------ */
@@ -341,7 +342,7 @@ export function GenerationModerationPanel({ generations }: { generations: Cospla
                 return (
                   <tr key={g.id} className="border-b">
                     <td className="p-3 font-mono">{g.id.slice(0, 8)}</td>
-                    <td className="p-3 font-mono">{g.user_id.slice(0, 8)}</td>
+                    <td className="p-3">{g.user_name ?? g.user_id.slice(0, 8)}</td>
                     <td className="p-3">{g.style_id ? g.style_id.slice(0, 8) : "-"}</td>
                     <td className="p-3">
                       <Badge variant={variant}>{g.status}</Badge>
@@ -549,7 +550,7 @@ export function TopupConfirmationPanel({ topups }: { topups?: CosplayTopup[] }) 
                 <div className="min-w-0">
                   <h3 className="text-lg font-semibold">{t.reference}</h3>
                   <p className="mt-1 text-sm text-muted-foreground">
-                    User: {t.user_id.slice(0, 8)} • Jumlah: {formatCurrency(t.amount_rupiah)}
+                    User: {t.user_name ?? t.user_id.slice(0, 8)} • Jumlah: {formatCurrency(t.amount_rupiah)}
                   </p>
                   <p className="mt-1 text-sm text-muted-foreground">
                     Kredit: {formatCurrency(t.credit_amount)} • Dibuat: {formatGenDate(t.created_at)}
@@ -577,16 +578,76 @@ export function TopupConfirmationPanel({ topups }: { topups?: CosplayTopup[] }) 
 }
 
 /* ------------------------------------------------------------------ */
-/* Panel utama dengan 4 tab internal                                   */
+/* Panel: Riwayat Topup (yang sudah dibayar)                           */
 /* ------------------------------------------------------------------ */
 
-type TabId = "styles" | "generations" | "credits" | "topups";
+export function TopupHistoryPanel({ topups }: { topups?: CosplayTopup[] }) {
+  const paidTopups = (topups ?? []).filter((t) => t.status === "paid");
+  const total = paidTopups.reduce((sum, t) => sum + t.amount_rupiah, 0);
+
+  return (
+    <section>
+      <PanelHeading
+        title="Riwayat Topup"
+        description="Topup yang sudah lunas diverifikasi. Total nominal sudah masuk wallet pengguna."
+      />
+
+      {paidTopups.length === 0 ? (
+        <EmptyState
+          title="Belum ada topup lunas"
+          description="Topup yang sudah dikonfirmasi akan tercatat di sini."
+        />
+      ) : (
+        <div className="overflow-x-auto border rounded-lg">
+          <table className="w-full text-sm">
+            <thead>
+              <tr className="border-b text-left text-muted-foreground">
+                <th className="p-3">Pengguna</th>
+                <th className="p-3">Referensi</th>
+                <th className="p-3">Nominal</th>
+                <th className="p-3">Kredit</th>
+                <th className="p-3">Dibayar</th>
+              </tr>
+            </thead>
+            <tbody>
+              {paidTopups.map((t) => (
+                <tr key={t.id} className="border-b">
+                  <td className="p-3">{t.user_name ?? t.user_id.slice(0, 8)}</td>
+                  <td className="p-3 font-mono text-xs">{t.reference}</td>
+                  <td className="p-3">{formatCurrency(t.amount_rupiah)}</td>
+                  <td className="p-3">{t.credit_amount.toLocaleString("id-ID")}</td>
+                  <td className="p-3">{formatGenDate(t.paid_at ?? t.created_at)}</td>
+                </tr>
+              ))}
+            </tbody>
+            <tfoot>
+              <tr className="bg-muted/30 font-medium">
+                <td className="p-3" colSpan={2}>
+                  Total
+                </td>
+                <td className="p-3">{formatCurrency(total)}</td>
+                <td className="p-3" colSpan={2} />
+              </tr>
+            </tfoot>
+          </table>
+        </div>
+      )}
+    </section>
+  );
+}
+
+/* ------------------------------------------------------------------ */
+/* Panel utama dengan 5 tab internal                                   */
+/* ------------------------------------------------------------------ */
+
+type TabId = "styles" | "generations" | "credits" | "topups" | "history";
 
 const TAB_LABELS: Record<TabId, string> = {
   styles: "Katalog Gaya",
   generations: "Moderasi Generasi",
   credits: "Kredit Pengguna",
   topups: "Konfirmasi Topup",
+  history: "Riwayat Topup",
 };
 
 type CosplayLabPanelProps = {
@@ -640,6 +701,7 @@ export function CosplayLabPanel({
       {activeTab === "generations" && <GenerationModerationPanel generations={generations} />}
       {activeTab === "credits" && <CreditPanel users={users} />}
       {activeTab === "topups" && <TopupConfirmationPanel topups={topups} />}
+      {activeTab === "history" && <TopupHistoryPanel topups={topups} />}
     </section>
   );
 }

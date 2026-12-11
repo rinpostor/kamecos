@@ -46,6 +46,22 @@ export function totalCreditCost(unitCost: number | null | undefined, variants: n
   return unit * Math.max(VARIANTS_MIN, Math.min(VARIANTS_MAX, Math.trunc(variants)));
 }
 
+/**
+ * Pastikan provider generate siap SEBELUM kredit dipotong. Tanpa ini, job
+ * tetap dibuat lalu gagal tanpa refund saat konfigurasi provider salah —
+ * saldo pengguna berkurang tanpa hasil.
+ */
+export function assertProviderReady(): void {
+  try {
+    getActiveProvider();
+  } catch (error) {
+    console.error("[cosplay-gen] Provider belum siap:", error);
+    throw new Error(
+      "Layanan generate sedang tidak tersedia. Kredit Anda tidak dipotong. Coba lagi nanti atau hubungi admin."
+    );
+  }
+}
+
 /** Ambil pesan ramah dari error RPC debit kredit atomik. */
 function creditErrorMessage(error: { message?: string }): string | null {
   const msg = error.message ?? "";
@@ -123,6 +139,7 @@ export async function createGenerationJob(params: {
   quality?: string | null;
 }): Promise<{ jobId: string; creditCost: number }> {
   const admin = createAdminClient();
+  assertProviderReady();
 
   const { data: style, error: styleError } = await admin
     .from("cosplay_styles")
@@ -234,7 +251,6 @@ export async function createGenerationJob(params: {
  */
 export async function processGenerationJob(jobId: string): Promise<void> {
   const admin = createAdminClient();
-  const provider = getActiveProvider();
 
   // 1. Ambil job detail
   const { data: job, error: jobError } = await admin
@@ -250,18 +266,23 @@ export async function processGenerationJob(jobId: string): Promise<void> {
     return;
   }
 
-  // 2. Update status -> processing
-  const { error: processingError } = await admin
-    .from("cosplay_generations")
-    .update({ status: "processing" })
-    .eq("id", jobId);
-  if (processingError) {
-    // Tanpa status processing, job bisa diproses dua kali oleh worker lain.
-    console.error(`[cosplay-gen] Gagal set processing job ${jobId}:`, processingError);
-    throw new Error(`Gagal memperbarui status job: ${processingError.message}`);
-  }
-
   try {
+    // Provider diambil DI DALAM try: konfigurasi yang salah harus menandai job
+    // failed dan mengembalikan kredit, bukan meninggalkan job 'pending' dengan
+    // saldo pengguna sudah terpotong.
+    const provider = getActiveProvider();
+
+    // 2. Update status -> processing
+    const { error: processingError } = await admin
+      .from("cosplay_generations")
+      .update({ status: "processing" })
+      .eq("id", jobId);
+    if (processingError) {
+      // Tanpa status processing, job bisa diproses dua kali oleh worker lain.
+      console.error(`[cosplay-gen] Gagal set processing job ${jobId}:`, processingError);
+      throw new Error(`Gagal memperbarui status job: ${processingError.message}`);
+    }
+
     // 3. Baca input image dari storage
     const { data: fileData, error: downloadError } = await admin.storage
       .from("cosplay-inputs")
@@ -391,12 +412,80 @@ export async function refundGenerationCredit(
   return { ok: true };
 }
 
+/** Terjemahkan kode error provider menjadi pesan yang bisa ditindaklanjuti. */
+export function friendlyGenerationError(code: string | null, detail: string | null) {
+  switch (code) {
+    case "not_configured":
+      return "Layanan AI belum dikonfigurasi atau API key tidak valid. Hubungi admin.";
+    case "invalid_input":
+      return "Foto tidak bisa diproses. Coba foto lain dengan format JPG/PNG/WebP.";
+    case "content_rejected":
+      return "Foto ditolak filter keamanan penyedia AI. Coba foto lain.";
+    case "insufficient_credit":
+      return "Kredit tidak cukup untuk generate ini.";
+    case "provider_unavailable":
+      return "Layanan AI sedang tidak tersedia atau kena limit. Coba lagi sebentar.";
+    case "timeout":
+      return "Proses AI melebihi batas waktu. Coba lagi.";
+    default:
+      return detail ? `Gagal generate: ${detail.slice(0, 200)}` : "Gagal generate. Coba lagi.";
+  }
+}
+
+/**
+ * Selamatkan job yang tertahan `pending`/`processing` (request terputus,
+ * worker mati, atau platform mematikan fungsi sebelum selesai): tandai failed
+ * lalu kembalikan kredit. Idempoten, aman dipanggil berulang.
+ */
+export async function reconcileStaleGeneration(
+  jobId: string,
+  olderThanMinutes = 10
+): Promise<"moved" | "untouched"> {
+  const admin = createAdminClient();
+  const { data: job, error } = await admin
+    .from("cosplay_generations")
+    .select("id, status, created_at, credit_cost")
+    .eq("id", jobId)
+    .maybeSingle();
+
+  if (error) {
+    console.error(`[cosplay-gen] Reconcile job ${jobId} gagal baca:`, error);
+    return "untouched";
+  }
+  if (!job || !["pending", "processing"].includes(job.status)) return "untouched";
+
+  const ageMs = Date.now() - new Date(job.created_at).getTime();
+  if (!Number.isFinite(ageMs) || ageMs < olderThanMinutes * 60_000) return "untouched";
+
+  const { error: failError } = await admin
+    .from("cosplay_generations")
+    .update({
+      status: "failed",
+      error_code: "timeout",
+      error_detail: "Proses generate tidak selesai. Kredit dikembalikan otomatis.",
+      completed_at: new Date().toISOString(),
+    })
+    .eq("id", jobId)
+    .in("status", ["pending", "processing"]);
+
+  if (failError) {
+    console.error(`[cosplay-gen] Reconcile job ${jobId} gagal tandai failed:`, failError);
+    return "untouched";
+  }
+
+  if (job.credit_cost > 0) {
+    const refund = await refundGenerationCredit(jobId);
+    if (!refund.ok) console.error(`[cosplay-gen] REFUND_PENDING job ${jobId}: ${refund.message}`);
+  }
+  return "moved";
+}
+
 /**
  * Mapping error ke kode standar.
  */
 function mapErrorCode(error: Error): GenerationErrorCode {
   const msg = error.message.toLowerCase();
-  if (msg.includes("not configured") || msg.includes("api key")) return "not_configured";
+  if (msg.includes("not configured") || msg.includes("api key") || msg.includes("tidak dikenal")) return "not_configured";
   if (msg.includes("invalid input") || msg.includes("format") || msg.includes("size")) return "invalid_input";
   if (msg.includes("nsfw") || msg.includes("content policy") || msg.includes("rejected")) return "content_rejected";
   if (msg.includes("insufficient credit") || msg.includes("quota")) return "insufficient_credit";

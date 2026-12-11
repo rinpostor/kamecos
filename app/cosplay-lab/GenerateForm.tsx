@@ -388,16 +388,54 @@ function GenerateForm({
 
       const response = await fetch("/api/cosplay-image", { method: "POST", body: formData });
       const payload = (await response.json().catch(() => null)) as
-        | { ok?: boolean; error?: string }
+        | { ok?: boolean; error?: string; jobId?: string }
         | null;
 
       if (!response.ok || !payload?.ok) {
         setGenError(payload?.error || `Gagal generate (HTTP ${response.status})`);
         return;
       }
-      onGenerated();
+
+      // Proses jalan di latar; pantau status supaya UI tidak menggantung dan
+      // pengguna tahu pasti hasilnya (kredit dikembalikan bila gagal).
+      const jobId = payload.jobId;
+      if (!jobId) {
+        onGenerated();
+        return;
+      }
+
+      const deadline = Date.now() + 10 * 60_000;
+      while (Date.now() < deadline) {
+        await new Promise((resolve) => setTimeout(resolve, 3000));
+        const statusResponse = await fetch(
+          `/api/cosplay-image/status?id=${encodeURIComponent(jobId)}`,
+          { cache: "no-store" },
+        ).catch(() => null);
+        if (!statusResponse) continue; // jaringan putus sesaat: coba lagi
+
+        const status = (await statusResponse.json().catch(() => null)) as
+          | { status?: string; error?: string | null }
+          | null;
+        if (!status?.status) continue;
+        if (status.status === "succeeded") {
+          onGenerated();
+          return;
+        }
+        if (status.status === "failed") {
+          setGenError(status.error || "Generate gagal. Kredit dikembalikan otomatis.");
+          return;
+        }
+      }
+      setGenError(
+        "Proses masih berjalan lebih lama dari biasanya. Cek Riwayat beberapa saat lagi; kalau gagal, kredit dikembalikan otomatis.",
+      );
     } catch (error) {
-      setGenError(error instanceof Error ? error.message : "Gagal generate.");
+      const message = error instanceof Error ? error.message : "";
+      setGenError(
+        /failed to fetch|networkerror|load failed/i.test(message)
+          ? "Koneksi terputus saat memproses. Cek Riwayat: kalau gagal, kredit dikembalikan otomatis."
+          : message || "Gagal generate.",
+      );
     } finally {
       setIsGenerating(false);
     }

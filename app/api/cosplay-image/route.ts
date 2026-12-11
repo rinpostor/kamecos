@@ -1,15 +1,18 @@
-import { NextResponse } from "next/server";
+import { NextResponse, after } from "next/server";
 
 import { requireAuth } from "@/lib/auth/guards";
-import { createAdminClient } from "@/lib/supabase/admin";
 import {
   ALLOWED_INPUT_IMAGE_MIMES,
   MAX_INPUT_IMAGE_BYTES,
   createGenerationJob,
   parseVariantCount,
   processGenerationJob,
+  reconcileStaleGeneration,
   sniffImageMime,
 } from "@/lib/cosplay-gen/job-helpers";
+
+/** Beri ruang untuk pemrosesan latar (after) selama platform mengizinkan. */
+export const maxDuration = 300;
 
 function stringField(form: FormData, key: string, fallback = "") {
   const value = form.get(key);
@@ -21,26 +24,6 @@ const MAX_BODY_BYTES = MAX_INPUT_IMAGE_BYTES + 1024 * 1024;
 
 function badRequest(message: string, status = 400) {
   return NextResponse.json({ ok: false, error: message }, { status });
-}
-
-/** Terjemahkan kode error provider menjadi pesan yang bisa ditindaklanjuti. */
-function friendlyError(code: string | null, detail: string | null) {
-  switch (code) {
-    case "not_configured":
-      return "Layanan AI belum dikonfigurasi atau API key tidak valid. Hubungi admin.";
-    case "invalid_input":
-      return "Foto tidak bisa diproses. Coba foto lain dengan format JPG/PNG/WebP.";
-    case "content_rejected":
-      return "Foto ditolak filter keamanan penyedia AI. Coba foto lain.";
-    case "insufficient_credit":
-      return "Kredit tidak cukup untuk generate ini.";
-    case "provider_unavailable":
-      return "Layanan AI sedang tidak tersedia atau kena limit. Coba lagi sebentar.";
-    case "timeout":
-      return "Proses AI melebihi batas waktu. Coba lagi.";
-    default:
-      return detail ? `Gagal generate: ${detail.slice(0, 200)}` : "Gagal generate. Coba lagi.";
-  }
 }
 
 export async function POST(req: Request) {
@@ -126,31 +109,22 @@ export async function POST(req: Request) {
       quality,
     });
 
-    // Proses langsung agar pengguna mendapat hasil tanpa menunggu worker.
-    await processGenerationJob(jobId);
+    // Jangan menahan request selama panggilan provider. Dulu proses di-await
+    // di sini, sehingga platform yang mematikan fungsi lebih dulu membuat
+    // browser menerima "Failed to fetch" padahal kredit sudah terpotong dan
+    // job tertahan 'processing' tanpa refund. Sekarang respons dikirim dulu,
+    // pemrosesan jalan setelahnya, dan klien memantau status job.
+    after(async () => {
+      try {
+        await processGenerationJob(jobId);
+      } catch (error) {
+        console.error(`Proses job ${jobId} gagal total:`, error);
+        // Selamatkan kalau job masih tertahan: tandai failed + refund.
+        await reconcileStaleGeneration(jobId, 0);
+      }
+    });
 
-    // processGenerationJob menangani error sendiri (tidak melempar), jadi
-    // baca status akhir supaya UI tahu hasilnya berhasil atau gagal.
-    const admin = createAdminClient();
-    const { data: finished } = await admin
-      .from("cosplay_generations")
-      .select("status, error_code, error_detail")
-      .eq("id", jobId)
-      .maybeSingle();
-
-    if (finished?.status !== "succeeded") {
-      return NextResponse.json(
-        {
-          ok: false,
-          jobId,
-          code: finished?.error_code ?? "internal",
-          error: friendlyError(finished?.error_code, finished?.error_detail),
-        },
-        { status: 502 }
-      );
-    }
-
-    return NextResponse.json({ ok: true, jobId });
+    return NextResponse.json({ ok: true, jobId, status: "processing" }, { status: 202 });
   } catch (error) {
     console.error("Cosplay generate failed:", error);
     const msg = error instanceof Error ? error.message : "Gagal membuat job generasi.";

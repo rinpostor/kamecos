@@ -9,6 +9,7 @@ import { createAdminClient } from "@/lib/supabase/admin";
 import { createClient } from "@/lib/supabase/server";
 import { type CosplayStyle } from "@/lib/cosplay-gen/types";
 import {
+  assertProviderReady,
   debitCredit,
   parseVariantCount,
   processGenerationJob,
@@ -78,6 +79,7 @@ export async function createCosplayGeneration(
 ): Promise<void> {
   const user = await requireAuth();
   const admin = createAdminClient();
+  assertProviderReady();
 
   const styleId = formData.get("styleId") as string;
   const file = formData.get("image") as File | null;

@@ -4,7 +4,7 @@ import { Suspense } from "react";
 import "./globals.css";
 import { SiteHeader } from "@/components/site-header";
 import { SiteFooter } from "@/components/site-footer";
-import { WhatsAppFloat } from "@/components/site/whatsapp-float";
+import { SupportChat } from "@/components/site/support-chat";
 import { Analytics } from "@vercel/analytics/next";
 
 
@@ -56,7 +56,7 @@ export default function RootLayout({
         </Suspense>
         <main className="flex-1 bg-transparent">{children}</main>
         <SiteFooter />
-        <WhatsAppFloat />
+        <SupportChat />
         <Analytics />
       </body>
     </html>

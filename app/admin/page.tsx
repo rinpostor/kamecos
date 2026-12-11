@@ -17,6 +17,9 @@ import PromosiDataPanel from "../../components/admin/promosi-data";
 import { PromotionClaimsPanel } from "../../components/admin/promotion-claims-panel";
 import { PromotionPlansPanel } from "../../components/admin/promotion-plans-panel";
 import { UserPanel } from "./user-panel";
+import { SupportPanel } from "../../components/admin/support-panel";
+import { getSupportThread, listSupportThreads } from "@/lib/support/chat";
+import { replySupportThread, updateSupportThreadStatus } from "./support-actions";
 
 export const metadata: Metadata = {
   title: "Dashboard Admin",
@@ -31,6 +34,7 @@ const tabs = [
   { id: "cosplaylab", label: "Cosplay Lab" },
   { id: "promosi", label: "Promosi" },
   { id: "paket-promosi", label: "Paket Promosi" },
+  { id: "bantuan", label: "Bantuan" },
 ] as const;
 
 type AdminTab = (typeof tabs)[number]["id"];
@@ -49,6 +53,12 @@ async function AdminContent({ searchParams }: { searchParams: SearchParams }) {
     : "paket";
   const message = singleValue(query.message);
   const tone = singleValue(query.tone) === "error" ? "error" : "success";
+  const requestedThread = singleValue(query.thread);
+  const supportThreads = activeTab === "bantuan" ? await listSupportThreads() : [];
+  const supportDetail =
+    activeTab === "bantuan" && requestedThread
+      ? await getSupportThread(requestedThread)
+      : null;
 
   const stats = [
     {
@@ -168,6 +178,14 @@ async function AdminContent({ searchParams }: { searchParams: SearchParams }) {
           <PromotionPlansPanel
             kamekoPlans={data.kamekoPromotionPlans}
             cosplayerPlans={data.cosplayerPromotionPlans}
+          />
+        ) : null}
+        {activeTab === "bantuan" ? (
+          <SupportPanel
+            threads={supportThreads}
+            detail={supportDetail}
+            reply={replySupportThread}
+            setStatus={updateSupportThreadStatus}
           />
         ) : null}
       </div>

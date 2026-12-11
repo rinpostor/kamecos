@@ -57,7 +57,8 @@ export function assertProviderReady(): void {
   } catch (error) {
     console.error("[cosplay-gen] Provider belum siap:", error);
     throw new Error(
-      "Layanan generate sedang tidak tersedia. Kredit Anda tidak dipotong. Coba lagi nanti atau hubungi admin."
+      "Layanan generate sedang tidak tersedia. Kredit Anda tidak dipotong. " +
+        "Coba lagi nanti atau hubungi admin (konfigurasi COSPLAY_PROVIDER/OPENAI_API_KEY di server belum lengkap)."
     );
   }
 }

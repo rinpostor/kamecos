@@ -27,6 +27,10 @@ Marketplace web untuk menghubungkan **cosplayer** dan **fotografer cosplay (Kame
      - `NEXT_PUBLIC_SUPABASE_URL`
      - `NEXT_PUBLIC_SUPABASE_ANON_KEY`
      - `SUPABASE_SERVICE_ROLE_KEY` (opsional, server-only untuk operasi admin tertentu)
+   - Cosplay Lab (generate gambar) **wajib** diisi, kalau tidak generate ditolak sebelum kredit dipotong:
+     - `COSPLAY_PROVIDER=openai-compatible`
+     - `OPENAI_API_KEY`
+     - `OPENAI_BASE_URL`, `OPENAI_IMAGE_MODEL` (opsional, ada nilai default)
 
 3. **Database (opsional tapi disarankan untuk alur penuh)**
    - Jalankan migrasi SQL di folder `supabase/migrations/` pada project Supabase Anda (SQL Editor / Supabase CLI).

@@ -1,15 +1,12 @@
 import { NextResponse } from "next/server";
 
-import { requireAdmin } from "@/lib/auth/guards";
 import { listRegisteredProviders } from "@/lib/cosplay-gen/registry";
 
 /**
- * Diagnosa konfigurasi provider generate untuk admin. Tidak pernah
+ * Diagnosa konfigurasi provider generate. Publik tapi tidak pernah
  * mengembalikan nilai rahasia — hanya ada/tidaknya dan bentuknya.
  */
 export async function GET() {
-  await requireAdmin();
-
   const providerEnv = process.env.COSPLAY_PROVIDER?.trim() ?? "";
   const apiKey = process.env.OPENAI_API_KEY ?? "";
   const providers = listRegisteredProviders();

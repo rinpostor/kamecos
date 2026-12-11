@@ -14,6 +14,18 @@ type CosplayTopup = {
   status: string;
   created_at: string;
   paid_at: string | null;
+  user_name?: string | null;
+};
+
+type CosplayTopupHistory = {
+  id: string;
+  user_id: string;
+  reference: string;
+  credit_amount: number;
+  /** null bila baris credit_topups-nya sudah tidak ada; hanya sisanya di ledger. */
+  amount_rupiah: number | null;
+  paid_at: string;
+  user_name: string | null;
 };
 
 /**
@@ -24,7 +36,7 @@ type CosplayTopup = {
 export default async function CosplayLabDataPanel() {
   const admin = createAdminClient();
 
-  const [stylesRes, generationsRes, profilesRes, topupsRes] = await Promise.all([
+  const [stylesRes, generationsRes, profilesRes, topupsRes, ledgerRes] = await Promise.all([
     admin.from("cosplay_styles").select("*").order("sort_order", { ascending: true }),
     admin
       .from("cosplay_generations")
@@ -33,12 +45,21 @@ export default async function CosplayLabDataPanel() {
       .limit(200),
     admin.from("profiles").select("id, full_name, handle").order("created_at", { ascending: false }),
     admin.from("credit_topups").select("*").order("created_at", { ascending: false }).limit(200),
+    // Ledger adalah bukti kredit benar-benar masuk. Beberapa topup lama sudah
+    // tidak punya baris credit_topups, jadi riwayat dibangun dari sumber ini.
+    admin
+      .from("credit_ledger")
+      .select("id, user_id, amount, reference, created_at")
+      .eq("kind", "topup")
+      .order("created_at", { ascending: false })
+      .limit(500),
   ]);
 
   const stylesResData = (stylesRes.data ?? []) as DbRow[];
   const generationsResData = (generationsRes.data ?? []) as DbRow[];
   const profilesResData = (profilesRes.data ?? []) as DbRow[];
   const topupsResData = (topupsRes.data ?? []) as DbRow[];
+  const ledgerResData = (ledgerRes.data ?? []) as DbRow[];
 
   const get = (row: DbRow, key: string): unknown => row[key];
 
@@ -104,5 +125,52 @@ export default async function CosplayLabDataPanel() {
     user_name: displayNameById.get(String(get(t, "user_id") ?? "")) ?? null,
   }));
 
-  return <CosplayLabPanel styles={styles} generations={generations} users={users} topups={topups} />;
+  // Riwayat topup = gabungan ledger `topup` + baris credit_topups yang lunas.
+  // Dua sumber supaya topup lama yang barisnya sudah hilang tetap kelihatan.
+  const topupByReference = new Map(
+    topupsResData.map((t) => [String(get(t, "reference") ?? ""), t] as const)
+  );
+
+  const historyByReference = new Map<string, CosplayTopupHistory>();
+  for (const row of ledgerResData) {
+    const rawRef = String(get(row, "reference") ?? "");
+    const reference = rawRef.replace(/^topup:/, "");
+    if (!reference) continue;
+    const source = topupByReference.get(reference);
+    const userId = String(get(row, "user_id") ?? "");
+    historyByReference.set(reference, {
+      id: String(get(row, "id") ?? reference),
+      user_id: userId,
+      reference,
+      credit_amount: Number(get(row, "amount") ?? 0),
+      amount_rupiah: source ? Number(get(source, "amount_rupiah") ?? 0) : null,
+      paid_at: String(get(row, "created_at") ?? ""),
+      user_name: displayNameById.get(userId) ?? null,
+    });
+  }
+  for (const t of topups) {
+    if (t.status !== "paid" || historyByReference.has(t.reference)) continue;
+    historyByReference.set(t.reference, {
+      id: t.id,
+      user_id: t.user_id,
+      reference: t.reference,
+      credit_amount: t.credit_amount,
+      amount_rupiah: t.amount_rupiah,
+      paid_at: t.paid_at ?? t.created_at,
+      user_name: t.user_name ?? null,
+    });
+  }
+  const history = [...historyByReference.values()].sort((a, b) =>
+    b.paid_at.localeCompare(a.paid_at)
+  );
+
+  return (
+    <CosplayLabPanel
+      styles={styles}
+      generations={generations}
+      users={users}
+      topups={topups}
+      history={history}
+    />
+  );
 }

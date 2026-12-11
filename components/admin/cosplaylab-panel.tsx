@@ -64,6 +64,16 @@ type CreditLedgerRow = {
   created_at: string;
 };
 
+type CosplayTopupHistory = {
+  id: string;
+  user_id: string;
+  reference: string;
+  credit_amount: number;
+  amount_rupiah: number | null;
+  paid_at: string;
+  user_name: string | null;
+};
+
 type CosplayTopup = {
   id: string;
   user_id: string;
@@ -581,18 +591,18 @@ export function TopupConfirmationPanel({ topups }: { topups?: CosplayTopup[] }) 
 /* Panel: Riwayat Topup (yang sudah dibayar)                           */
 /* ------------------------------------------------------------------ */
 
-export function TopupHistoryPanel({ topups }: { topups?: CosplayTopup[] }) {
-  const paidTopups = (topups ?? []).filter((t) => t.status === "paid");
-  const total = paidTopups.reduce((sum, t) => sum + t.amount_rupiah, 0);
+export function TopupHistoryPanel({ history }: { history?: CosplayTopupHistory[] }) {
+  const rows = history ?? [];
+  const total = rows.reduce((sum, t) => sum + (t.amount_rupiah ?? 0), 0);
 
   return (
     <section>
       <PanelHeading
         title="Riwayat Topup"
-        description="Topup yang sudah lunas diverifikasi. Total nominal sudah masuk wallet pengguna."
+        description="Topup yang kreditnya sudah masuk wallet. Sumbernya ledger, jadi topup lama tanpa baris pesanan tetap tercatat."
       />
 
-      {paidTopups.length === 0 ? (
+      {rows.length === 0 ? (
         <EmptyState
           title="Belum ada topup lunas"
           description="Topup yang sudah dikonfirmasi akan tercatat di sini."
@@ -606,17 +616,23 @@ export function TopupHistoryPanel({ topups }: { topups?: CosplayTopup[] }) {
                 <th className="p-3">Referensi</th>
                 <th className="p-3">Nominal</th>
                 <th className="p-3">Kredit</th>
-                <th className="p-3">Dibayar</th>
+                <th className="p-3">Masuk</th>
               </tr>
             </thead>
             <tbody>
-              {paidTopups.map((t) => (
+              {rows.map((t) => (
                 <tr key={t.id} className="border-b">
                   <td className="p-3">{t.user_name ?? t.user_id.slice(0, 8)}</td>
                   <td className="p-3 font-mono text-xs">{t.reference}</td>
-                  <td className="p-3">{formatCurrency(t.amount_rupiah)}</td>
+                  <td className="p-3">
+                    {t.amount_rupiah === null ? (
+                      <span className="text-muted-foreground">tidak tercatat</span>
+                    ) : (
+                      formatCurrency(t.amount_rupiah)
+                    )}
+                  </td>
                   <td className="p-3">{t.credit_amount.toLocaleString("id-ID")}</td>
-                  <td className="p-3">{formatGenDate(t.paid_at ?? t.created_at)}</td>
+                  <td className="p-3">{formatGenDate(t.paid_at)}</td>
                 </tr>
               ))}
             </tbody>
@@ -655,6 +671,7 @@ type CosplayLabPanelProps = {
   generations?: CosplayGeneration[];
   users?: UserCredit[];
   topups?: CosplayTopup[];
+  history?: CosplayTopupHistory[];
 };
 
 export function CosplayLabPanel({
@@ -662,6 +679,7 @@ export function CosplayLabPanel({
   generations = [],
   users = [],
   topups = [],
+  history = [],
 }: CosplayLabPanelProps = {}) {
   const [activeTab, setActiveTab] = useState<TabId>("styles");
 
@@ -701,7 +719,7 @@ export function CosplayLabPanel({
       {activeTab === "generations" && <GenerationModerationPanel generations={generations} />}
       {activeTab === "credits" && <CreditPanel users={users} />}
       {activeTab === "topups" && <TopupConfirmationPanel topups={topups} />}
-      {activeTab === "history" && <TopupHistoryPanel topups={topups} />}
+      {activeTab === "history" && <TopupHistoryPanel history={history} />}
     </section>
   );
 }

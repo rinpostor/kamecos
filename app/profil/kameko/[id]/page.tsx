@@ -141,7 +141,7 @@ async function KamekoProfileContent({
 
                   <p className="text-sm leading-relaxed text-muted-foreground sm:text-base">{k.bio}</p>
 
-                  <div className="pt-1">
+                  <div className="pt-1 lg:hidden">
                     <Button asChild>
                       <Link href={bookingHref(k.id, src)}>Booking sesi</Link>
                     </Button>

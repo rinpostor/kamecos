@@ -162,7 +162,10 @@ function CosplayerCard({ c }: { c: Cosplayer }) {
           <div>
             <div className="flex flex-wrap items-center gap-2">
               <h3 className="font-semibold leading-tight">
-                <Link href={`/profil/cosplayer/${c.id}`} className="hover:underline">
+                <Link
+                  href={`/profil/cosplayer/${c.id}`}
+                  className="-my-1 inline-flex min-h-9 items-center py-1 hover:underline"
+                >
                   {c.name}
                 </Link>
               </h3>

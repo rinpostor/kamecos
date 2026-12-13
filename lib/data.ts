@@ -438,28 +438,35 @@ export async function fetchCosplayerById(id: string): Promise<Cosplayer | null> 
   return null;
 }
 
-/** Galeri unggulan beranda: item portofolio cosplayer terbaru dengan nama pemilik. */
-export async function fetchFeaturedGallery(limit = 8): Promise<GalleryItem[]> {
+/** Galeri unggulan beranda: item portofolio cosplayer terbaru dengan nama pemilik.
+ *  `limit` opsional — tanpa limit, semua item diambil (dipakai beranda). */
+export async function fetchFeaturedGallery(limit?: number): Promise<GalleryItem[]> {
   try {
     const supabase = await createClient();
     const columns =
       "id, title, image_url, character_name, created_at, cosplayer_id, cosplayer:profiles!cosplayer_portfolio_items_cosplayer_id_fkey(full_name)";
-    // Foto yang disematkan tampil lebih dulu, sisa slot diisi foto terbaru.
-    let { data, error } = await supabase
-      .from("cosplayer_portfolio_items")
-      .select(columns)
-      .order("is_pinned", { ascending: false })
-      .order("pinned_at", { ascending: false, nullsFirst: false })
-      .order("created_at", { ascending: false })
-      .limit(limit);
+
+    const query = (pinnedFirst: boolean) => {
+      const ordered = pinnedFirst
+        ? // Foto yang disematkan tampil lebih dulu, sisa slot diisi foto terbaru.
+          supabase
+            .from("cosplayer_portfolio_items")
+            .select(columns)
+            .order("is_pinned", { ascending: false })
+            .order("pinned_at", { ascending: false, nullsFirst: false })
+            .order("created_at", { ascending: false })
+        : supabase
+            .from("cosplayer_portfolio_items")
+            .select(columns)
+            .order("created_at", { ascending: false });
+      return limit === undefined ? ordered : ordered.limit(limit);
+    };
+
+    let { data, error } = await query(true);
 
     if (error) {
       // Migrasi sematan belum diterapkan: pakai urutan lama.
-      ({ data, error } = await supabase
-        .from("cosplayer_portfolio_items")
-        .select(columns)
-        .order("created_at", { ascending: false })
-        .limit(limit));
+      ({ data, error } = await query(false));
     }
 
     if (error || !data) return [];

@@ -26,10 +26,13 @@ const nextConfig: NextConfig = {
     // snap.js Midtrans disuntik dari app.(sandbox.)midtrans.com (lihat
     // lib/payment/midtrans-client.ts) — script-src wajib memuat keduanya.
     const midtransScript = "https://app.midtrans.com https://app.sandbox.midtrans.com";
+    // React dev butuh eval() untuk rekonstruksi callstack; jangan pernah di production.
     const cspScriptSrc =
       "'self' 'unsafe-inline' " +
+      (process.env.NODE_ENV === "production" ? "" : "'unsafe-eval' ") +
       (supabaseHost ? `https://${supabaseHost} ` : "") +
       "https://*.supabase.co wss://*.supabase.co https://*.vercel-insights.com " +
+      "https://va.vercel-scripts.com " +
       midtransScript;
     const cspConnectSrc =
       "'self' " +

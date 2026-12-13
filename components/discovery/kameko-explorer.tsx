@@ -183,7 +183,10 @@ function KamekoCard({ k }: { k: Kameko }) {
         <div className="min-w-0 flex-1 space-y-2">
           <div>
             <h3 className="font-semibold leading-tight flex items-center gap-1.5">
-              <Link href={`/profil/kameko/${k.id}`} className="hover:underline">
+              <Link
+                href={`/profil/kameko/${k.id}`}
+                className="-my-1 inline-flex min-h-9 items-center py-1 hover:underline"
+              >
                 {k.name}
               </Link>
               {k.promoted && (

@@ -1,6 +1,8 @@
 "use client";
 
-import { useCallback, useEffect, useRef, useState } from "react";
+import { useCallback, useState } from "react";
+
+import { ImageLightbox, type LightboxPhoto } from "@/components/site/image-lightbox";
 
 export type PortfolioGalleryItem = {
   id: string;
@@ -18,8 +20,6 @@ export type PortfolioGalleryItem = {
  */
 export function PortfolioGallery({ items }: { items: PortfolioGalleryItem[] }) {
   const [index, setIndex] = useState<number | null>(null);
-  const closeRef = useRef<HTMLButtonElement | null>(null);
-  const active = index === null ? null : items[index];
 
   const close = useCallback(() => setIndex(null), []);
   const step = useCallback(
@@ -32,27 +32,23 @@ export function PortfolioGallery({ items }: { items: PortfolioGalleryItem[] }) {
     [items.length],
   );
 
-  useEffect(() => {
-    if (index === null) return;
-    const onKey = (event: KeyboardEvent) => {
-      if (event.key === "Escape") close();
-      if (event.key === "ArrowRight") step(1);
-      if (event.key === "ArrowLeft") step(-1);
-    };
-    window.addEventListener("keydown", onKey);
-    const previousOverflow = document.body.style.overflow;
-    document.body.style.overflow = "hidden";
-    closeRef.current?.focus();
-    return () => {
-      window.removeEventListener("keydown", onKey);
-      document.body.style.overflow = previousOverflow;
-    };
-  }, [index, close, step]);
+  const photos: LightboxPhoto[] = [];
+  const photoIndex = new Map<string, number>();
+  for (const item of items) {
+    if (!item.imageUrl) continue;
+    photoIndex.set(item.id, photos.length);
+    photos.push({
+      src: item.imageUrl,
+      title: item.title,
+      subtitle: item.subtitle,
+      description: item.description,
+    });
+  }
 
   return (
     <>
       <div className="grid gap-4 sm:grid-cols-2 lg:grid-cols-3">
-        {items.map((item, itemIndex) => {
+        {items.map((item) => {
           const clickable = Boolean(item.imageUrl);
           const figure = (
             <figure className="h-full overflow-hidden rounded-xl border bg-muted/30 transition-shadow group-hover:shadow-md">
@@ -93,7 +89,7 @@ export function PortfolioGallery({ items }: { items: PortfolioGalleryItem[] }) {
             <button
               key={item.id}
               type="button"
-              onClick={() => setIndex(itemIndex)}
+              onClick={() => setIndex(photoIndex.get(item.id) ?? 0)}
               aria-label={`Perbesar foto ${item.title}`}
               className="group block h-full w-full rounded-xl text-left focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ring"
             >
@@ -105,75 +101,8 @@ export function PortfolioGallery({ items }: { items: PortfolioGalleryItem[] }) {
         })}
       </div>
 
-      {active ? (
-        <div
-          role="dialog"
-          aria-modal="true"
-          aria-label={`Foto ${active.title}`}
-          className="fixed inset-0 z-50 flex flex-col bg-black/85 backdrop-blur-sm"
-          onClick={close}
-        >
-          <div className="flex shrink-0 items-center justify-between gap-3 px-4 py-3 text-white">
-            <div className="min-w-0">
-              <p className="truncate text-sm font-medium">{active.title}</p>
-              {active.subtitle ? (
-                <p className="truncate text-xs text-white/70">{active.subtitle}</p>
-              ) : null}
-            </div>
-            <button
-              ref={closeRef}
-              type="button"
-              onClick={close}
-              aria-label="Tutup foto"
-              className="min-h-11 min-w-11 rounded-full bg-white/10 px-3 text-lg leading-none text-white transition-colors hover:bg-white/20 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-white"
-            >
-              ✕
-            </button>
-          </div>
-
-          <div className="relative flex min-h-0 flex-1 items-center justify-center px-4 pb-6">
-            {items.length > 1 ? (
-              <button
-                type="button"
-                aria-label="Foto sebelumnya"
-                onClick={(event) => {
-                  event.stopPropagation();
-                  step(-1);
-                }}
-                className="absolute left-4 z-10 flex min-h-11 min-w-11 items-center justify-center rounded-full border border-white/25 bg-black/50 text-2xl text-white transition-colors hover:bg-black/70 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-white"
-              >
-                ‹
-              </button>
-            ) : null}
-
-            {/* eslint-disable-next-line @next/next/no-img-element */}
-            <img
-              src={active.imageUrl ?? ""}
-              alt={active.title}
-              onClick={(event) => event.stopPropagation()}
-              className="max-h-full max-w-full rounded-lg object-contain shadow-2xl"
-            />
-
-            {items.length > 1 ? (
-              <button
-                type="button"
-                aria-label="Foto berikutnya"
-                onClick={(event) => {
-                  event.stopPropagation();
-                  step(1);
-                }}
-                className="absolute right-4 z-10 flex min-h-11 min-w-11 items-center justify-center rounded-full border border-white/25 bg-black/50 text-2xl text-white transition-colors hover:bg-black/70 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-white"
-              >
-                ›
-              </button>
-            ) : null}
-          </div>
-
-          <div className="shrink-0 px-4 pb-6 pt-2 text-center text-xs text-white/70">
-            {index !== null ? `${index + 1} / ${items.length} · ` : ""}
-            Klik di luar foto atau tekan Esc untuk menutup
-          </div>
-        </div>
+      {index !== null ? (
+        <ImageLightbox photos={photos} index={index} onClose={close} onStep={step} />
       ) : null}
     </>
   );

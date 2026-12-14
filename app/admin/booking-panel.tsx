@@ -2,7 +2,7 @@ import { Badge } from "@/components/ui/badge";
 import { Card, CardContent } from "@/components/ui/card";
 
 import { cancelBooking, disputeBooking, refundBooking, verifyPayment } from "./actions";
-import type { AdminBooking } from "./data";
+import type { AdminBooking, AdminBookingTransaction } from "./data";
 import { bookingStatusLabel, formatCurrency, formatDate, paymentStatusLabel } from "./format";
 import { EmptyState, PanelHeading } from "./shared";
 import { SubmitButton } from "./submit-button";
@@ -13,13 +13,80 @@ function bookingBadgeVariant(status: AdminBooking["status"]) {
   return "secondary" as const;
 }
 
-export function BookingPanel({ bookings }: { bookings: AdminBooking[] }) {
+export function BookingPanel({
+  bookings,
+  transactions,
+}: {
+  bookings: AdminBooking[];
+  transactions: AdminBookingTransaction[];
+}) {
   return (
     <section>
       <PanelHeading
         title="Moderasi booking"
         description="Menampilkan 200 booking terbaru. Pembatalan tidak otomatis membuat refund, sehingga pemeriksaan pembayaran tetap dilakukan terpisah."
       />
+
+      <div className="mb-10">
+        <h2 className="text-lg font-semibold">Riwayat transaksi booking</h2>
+        <p className="mt-1 text-sm text-muted-foreground">
+          Semua pembayaran dan refund booking, terbaru lebih dulu.
+        </p>
+        {transactions.length === 0 ? (
+          <p className="mt-4 rounded-lg border px-4 py-6 text-center text-sm text-muted-foreground">
+            Belum ada transaksi pembayaran booking.
+          </p>
+        ) : (
+          <div
+            className="mt-4 overflow-x-auto rounded-lg border"
+            role="region"
+            aria-label="Riwayat transaksi booking"
+            tabIndex={0}
+          >
+            <table className="w-full min-w-[860px] text-sm">
+              <thead className="bg-muted/50">
+                <tr>
+                  <th className="p-3 text-left font-medium">Tanggal</th>
+                  <th className="p-3 text-left font-medium">Booking</th>
+                  <th className="p-3 text-left font-medium">Cosplayer</th>
+                  <th className="p-3 text-left font-medium">Kameko</th>
+                  <th className="p-3 text-left font-medium">Paket</th>
+                  <th className="p-3 text-left font-medium">Jenis</th>
+                  <th className="p-3 text-right font-medium">Nominal</th>
+                  <th className="p-3 text-center font-medium">Status</th>
+                  <th className="p-3 text-left font-medium">Metode</th>
+                </tr>
+              </thead>
+              <tbody className="divide-y">
+                {transactions.map((row) => (
+                  <tr key={row.id} className="hover:bg-muted/30">
+                    <td className="whitespace-nowrap p-3">{formatDate(row.created_at)}</td>
+                    <td className="p-3 font-mono text-xs">#{row.booking_id.slice(0, 8)}</td>
+                    <td className="p-3">{row.cosplayer_name}</td>
+                    <td className="p-3">{row.kameko_name}</td>
+                    <td className="p-3">{row.package_name}</td>
+                    <td className="p-3">{row.payment_type === "refund" ? "Refund" : "Pembayaran"}</td>
+                    <td className="p-3 text-right font-medium tabular-nums">
+                      {formatCurrency(row.amount)}
+                    </td>
+                    <td className="p-3 text-center">
+                      <Badge variant={row.status === "dibayar" ? "default" : row.status === "dikembalikan" ? "destructive" : "secondary"}>
+                        {paymentStatusLabel(row.status)}
+                      </Badge>
+                    </td>
+                    <td className="p-3">
+                      <div>{row.gateway ?? "-"}</div>
+                      {row.gateway_ref ? (
+                        <div className="text-xs text-muted-foreground">{row.gateway_ref}</div>
+                      ) : null}
+                    </td>
+                  </tr>
+                ))}
+              </tbody>
+            </table>
+          </div>
+        )}
+      </div>
 
       {bookings.length === 0 ? (
         <EmptyState

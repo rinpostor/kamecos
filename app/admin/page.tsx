@@ -170,7 +170,7 @@ async function AdminContent({ searchParams }: { searchParams: SearchParams }) {
       <div className="mt-6">
         {activeTab === "paket" ? <PackagePanel packages={data.packages} /> : null}
         {activeTab === "kameko" ? <KamekoPanel kamekos={data.kamekos} /> : null}
-        {activeTab === "booking" ? <BookingPanel bookings={data.bookings} /> : null}
+        {activeTab === "booking" ? <BookingPanel bookings={data.bookings} transactions={data.bookingTransactions} /> : null}
         {activeTab === "pengguna" ? (
           <UserPanel users={data.users} currentAdminId={data.profile.id} />
         ) : null}

@@ -95,9 +95,28 @@ type BookingRecord = Omit<
 > & { payment_proof_path?: string | null };
 
 type PaymentRecord = {
+  id: string;
   booking_id: string;
+  amount: number;
   payment_type: "full" | "refund";
   status: "menunggu" | "dibayar" | "dikembalikan";
+  gateway: string | null;
+  gateway_ref: string | null;
+  created_at: string;
+};
+
+/** Satu baris riwayat transaksi pembayaran booking untuk dashboard admin. */
+export type AdminBookingTransaction = {
+  id: string;
+  booking_id: string;
+  cosplayer_name: string;
+  kameko_name: string;
+  package_name: string;
+  payment_type: "full" | "refund";
+  amount: number;
+  status: "menunggu" | "dibayar" | "dikembalikan";
+  gateway: string | null;
+  gateway_ref: string | null;
   created_at: string;
 };
 
@@ -132,6 +151,7 @@ export type AdminDashboardData = {
   packages: AdminPackage[];
   kamekos: AdminKameko[];
   bookings: AdminBooking[];
+  bookingTransactions: AdminBookingTransaction[];
   users: AdminUser[];
   kamekoPromotionPlans: PromotionPlan[];
   cosplayerPromotionPlans: PromotionPlan[];
@@ -306,7 +326,7 @@ export async function getAdminDashboardData(): Promise<AdminDashboardData> {
   if (bookingIds.length > 0) {
     const paymentsResult = await admin
       .from("payments")
-      .select("booking_id, payment_type, status, created_at")
+      .select("id, booking_id, amount, payment_type, status, gateway, gateway_ref, created_at")
       .in("booking_id", bookingIds)
       .order("created_at", { ascending: false });
     throwQueryError("Gagal memuat pembayaran booking", paymentsResult.error);
@@ -344,6 +364,23 @@ export async function getAdminDashboardData(): Promise<AdminDashboardData> {
       proofUrls.get((booking as { payment_proof_path?: string | null }).payment_proof_path ?? "") ??
       null,
   }));
+
+  const bookingTransactions: AdminBookingTransaction[] = bookingPayments.map((payment) => {
+    const booking = bookings.find((item) => item.id === payment.booking_id);
+    return {
+      id: payment.id,
+      booking_id: payment.booking_id,
+      cosplayer_name: booking?.cosplayer_name ?? "Profil tidak tersedia",
+      kameko_name: booking?.kameko_name ?? "Profil tidak tersedia",
+      package_name: booking?.package_name ?? "Paket tidak tersedia",
+      payment_type: payment.payment_type,
+      amount: Number(payment.amount),
+      status: payment.status,
+      gateway: payment.gateway,
+      gateway_ref: payment.gateway_ref,
+      created_at: payment.created_at,
+    };
+  });
 
   const users = profiles.map((item) => {
     const authUser = authUsers.get(item.id);
@@ -420,6 +457,7 @@ export async function getAdminDashboardData(): Promise<AdminDashboardData> {
     cosplayerPromotionPlans,
     promotionClaims,
     bookings,
+    bookingTransactions,
     users,
   };
 }

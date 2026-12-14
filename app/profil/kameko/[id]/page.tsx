@@ -9,6 +9,7 @@ import { Avatar, AvatarFallback, AvatarImage } from "@/components/ui/avatar";
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
+import { PortfolioGallery } from "@/components/site/portfolio-gallery";
 import { ProfileSkeleton } from "@/components/profile/profile-skeleton";
 import { fetchKamekoById } from "@/lib/data";
 import { formatRupiah, initials } from "@/lib/format";
@@ -156,37 +157,16 @@ async function KamekoProfileContent({
               <h2 id="portfolio-heading" className="text-xl font-semibold tracking-tight">
                 Portofolio
               </h2>
-              <div className="grid gap-4 sm:grid-cols-2 lg:grid-cols-3">
-                {portfolio.map((item) => (
-                  <figure key={item.id} className="overflow-hidden rounded-xl border bg-muted/30">
-                    {item.imageUrl ? (
-                      // Pola repo: <img> biasa (lihat components/dashboard/kameko/portfolio-tab.tsx)
-                      // eslint-disable-next-line @next/next/no-img-element
-                      <img
-                        src={item.imageUrl}
-                        alt={item.title}
-                        className="aspect-[4/5] w-full object-cover"
-                        loading="lazy"
-                      />
-                    ) : (
-                      <div
-                        className={`aspect-[4/5] bg-gradient-to-br ${item.gradient || "from-slate-300 to-slate-500"}`}
-                        aria-hidden="true"
-                      />
-                    )}
-                    <figcaption className="p-3">
-                      <p className="font-medium leading-tight">{item.title}</p>
-                      <p className="mt-0.5 text-xs text-muted-foreground">
-                        {item.cosplayerName}
-                        {item.genre ? ` · ${item.genre}` : ""}
-                      </p>
-                      {item.description ? (
-                        <p className="mt-1 line-clamp-2 text-xs text-muted-foreground">{item.description}</p>
-                      ) : null}
-                    </figcaption>
-                  </figure>
-                ))}
-              </div>
+              <PortfolioGallery
+                items={portfolio.map((item) => ({
+                  id: item.id,
+                  title: item.title,
+                  subtitle: `${item.cosplayerName}${item.genre ? ` · ${item.genre}` : ""}`,
+                  description: item.description,
+                  imageUrl: item.imageUrl,
+                  gradient: item.gradient,
+                }))}
+              />
             </section>
           ) : null}
 

@@ -16,6 +16,7 @@ import { PackagePanel } from "./package-panel";
 import PromosiDataPanel from "../../components/admin/promosi-data";
 import { PromotionClaimsPanel } from "../../components/admin/promotion-claims-panel";
 import { PromotionPlansPanel } from "../../components/admin/promotion-plans-panel";
+import PromotionHistoryPanel from "../../components/admin/promotion-history-panel";
 import { UserPanel } from "./user-panel";
 import { SupportPanel } from "../../components/admin/support-panel";
 import { getSupportThread, listSupportThreads } from "@/lib/support/chat";
@@ -33,6 +34,7 @@ const tabs = [
   { id: "pengguna", label: "Pengguna" },
   { id: "cosplaylab", label: "Cosplay Lab" },
   { id: "promosi", label: "Promosi" },
+  { id: "riwayat-promosi", label: "Riwayat Promosi" },
   { id: "paket-promosi", label: "Paket Promosi" },
   { id: "bantuan", label: "Bantuan" },
 ] as const;
@@ -174,6 +176,7 @@ async function AdminContent({ searchParams }: { searchParams: SearchParams }) {
         ) : null}
         {activeTab === "cosplaylab" ? <CosplayLabDataPanel /> : null}
         {activeTab === "promosi" ? <PromosiDataPanel /> : null}
+        {activeTab === "riwayat-promosi" ? <PromotionHistoryPanel /> : null}
         {activeTab === "paket-promosi" ? (
           <PromotionPlansPanel
             kamekoPlans={data.kamekoPromotionPlans}

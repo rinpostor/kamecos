@@ -90,7 +90,7 @@ async function TransaksiPageContent({ searchParams }: { searchParams: SearchPara
             <TabsTrigger value="kameko">Payout & Saldo</TabsTrigger>
           )}
           {(profile.role === "kameko" || profile.role === "cosplayer" || profile.role === "admin") && (
-            <TabsTrigger value="promosi">Promosi</TabsTrigger>
+            <TabsTrigger value="promosi">Riwayat Promosi</TabsTrigger>
           )}
           {profile.role === "admin" && (
             <>
@@ -98,11 +98,6 @@ async function TransaksiPageContent({ searchParams }: { searchParams: SearchPara
               <TabsTrigger value="kameko">Semua Payout</TabsTrigger>
               <TabsTrigger value="admin">Semua Transaksi</TabsTrigger>
             </>
-          )}
-          {(profile.role === "cosplayer" || profile.role === "kameko") && profile.role !== "admin" && (
-            <TabsTrigger value="admin" disabled className="opacity-50 cursor-not-allowed">
-              Admin
-            </TabsTrigger>
           )}
         </TabsList>
 

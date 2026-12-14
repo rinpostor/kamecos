@@ -17,7 +17,7 @@ const coverGradients = [
 
 export async function FeaturedCosplayers() {
   await connection();
-  const list = await getFeaturedCosplayers(4);
+  const list = await getFeaturedCosplayers();
 
   return (
     <div className="py-20 sm:py-24">
@@ -29,14 +29,14 @@ export async function FeaturedCosplayers() {
             <h2 className="text-3xl font-bold tracking-tight">Cosplayer Unggulan</h2>
           </div>
           <p className="text-muted-foreground">
-            Cosplayer aktif dalam komunitas cosplay Indonesia, siap untuk sesi foto karakter favoritmu.
+            Cosplayer yang sedang promosi di Kamecos, siap untuk sesi foto karakter favoritmu.
           </p>
         </div>
 
         {list.length === 0 ? (
           <div className="rounded-2xl border-2 border-dashed border-pink-300/40 p-12 text-center bg-pink-500/10">
             <p className="text-sm text-muted-foreground">
-              Belum ada cosplayer yang tersedia saat ini.
+              Belum ada cosplayer yang sedang promosi saat ini.
             </p>
           </div>
         ) : (

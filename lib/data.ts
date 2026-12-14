@@ -370,10 +370,10 @@ export async function fetchAllCosplayers(): Promise<Cosplayer[]> {
   return getAllCosplayers();
 }
 
-/** Cosplayer unggulan untuk beranda (dari DB, diurutkan rating). */
-export async function getFeaturedCosplayers(limit = 4): Promise<Cosplayer[]> {
+/** Cosplayer yang sedang promosi aktif, semuanya tampil di beranda. */
+export async function getFeaturedCosplayers(): Promise<Cosplayer[]> {
   const all = await getAllCosplayers();
-  return all.slice(0, limit);
+  return all.filter((cosplayer) => cosplayer.promoted);
 }
 
 /** Semua kameko untuk halaman Jelajahi Fotografer (dari DB). */
@@ -381,10 +381,9 @@ export async function fetchKamekos(): Promise<Kameko[]> {
   return getAllKamekos();
 }
 
-/** Kameko unggulan untuk beranda (dari DB). */
-export async function getFeaturedKamekos(limit = 4): Promise<Kameko[]> {
-  const all = await fetchKamekos();
-  return all.slice(0, limit);
+/** Semua kameko tampil di beranda. */
+export async function getFeaturedKamekos(): Promise<Kameko[]> {
+  return fetchKamekos();
 }
 
 export async function fetchKamekoById(ref: string): Promise<KamekoDetail | null> {

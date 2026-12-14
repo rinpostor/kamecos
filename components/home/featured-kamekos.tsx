@@ -13,7 +13,7 @@ export async function FeaturedKamekos() {
   // cacheComponents: baca data per-request secara eksplisit; pemanggil wajib
   // membungkus komponen ini dengan <Suspense> agar static shell tidak diblokir.
   await connection();
-  const list = await getFeaturedKamekos(4);
+  const list = await getFeaturedKamekos();
 
   return (
     <div className="py-20 sm:py-24 border-y border-border/60">

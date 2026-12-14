@@ -89,3 +89,20 @@ export interface AdminWalletRow {
     cosplayer_handle: string | null;
   } | null;
 }
+
+export interface PromotionTransactionRow {
+  id: string;
+  kind: "kameko" | "cosplayer";
+  ownerName: string;
+  ownerHandle: string | null;
+  planName: string;
+  durationDays: number;
+  priceCents: number;
+  status: "pending" | "paid" | "failed" | "refunded" | "rejected";
+  paymentMethod: string | null;
+  paymentRef: string | null;
+  rejectionReason: string | null;
+  startedAt: string | null;
+  endedAt: string | null;
+  createdAt: string;
+}
